@@ -122,9 +122,9 @@ I can only extremely recommend the following resources to gain more understandin
 
 * Projects using Free a la Carte
 
-- WikiMusic API: https://github.com/jjba23/wikimusic-api
-- WikiMusic SSR: https://github.com/jjba23/wikimusic-ssr
-- Yak: https://github.com/jjba23/yak
-- Rephs: https://github.com/jjba23/rephs
-- HSResumeBuilder: https://github.com/jjba23/hsresumebuilder
-- JJBA: https://github.com/jjba23/jjba
+- WikiMusic API: https://codeberg.org/jjba23/wikimusic-api
+- WikiMusic SSR: https://codeberg.org/jjba23/wikimusic-ssr
+- Yak: https://codeberg.org/jjba23/yak
+- Rephs: https://codeberg.org/jjba23/rephs
+- HSResumeBuilder: https://codeberg.org/jjba23/hsresumebuilder
+- JJBA: https://codeberg.org/jjba23/jjba
