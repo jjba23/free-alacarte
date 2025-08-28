@@ -118,3 +118,4 @@ class (Functor f) => Exec f where
 
 injectFree :: (g :<: f) => g (Free f a) -> Free f a
 injectFree = Impure . inj
+

@@ -27,6 +27,10 @@
 (define stack-cmd
   "stack --nix")
 
+(define hot-reload-file-types
+  '(hs))
+
+
 ;; ====== Maak tasks ======
 
 (define (test)
@@ -37,3 +41,20 @@
 
 (define (release)
   ($ (list lang-var stack-cmd "sdist .")))
+
+(define (hot-reload)
+  "Hot-reloading developer's setup."
+  (manifest-shell (list "watchexec 'maak test'"
+                        "--clear"
+                        (~ "--exts ~a"
+                           (string-join (map symbol->string
+                                             hot-reload-file-types) ","))
+                        "--on-busy-update=restart"
+                        "--shell bash"
+                        "--watch .")))
+
+(define (hr)
+  (hot-reload))
+
+(define (dev)
+  (hot-reload))
