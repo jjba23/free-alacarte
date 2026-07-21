@@ -62,9 +62,9 @@ You should then write the ~Exec~ instances, in other words, the concrete impleme
   instance (Exec f, Exec g) => Exec (f :+: g) where
     execAlgebra = \case
       Left' e -> execAlgebra e
-      Right' e -> execAlgebra e    
+      Right' e -> execAlgebra e
 
-  -- write your own implementations 
+  -- write your own implementations
   instance Exec Teletype where
     execAlgebra = \case
       GetChar f    -> Prelude.getChar >>= f
@@ -122,9 +122,31 @@ I can only extremely recommend the following resources to gain more understandin
 
 * Projects using Free a la Carte
 
-- WikiMusic API: https://codeberg.org/jjba23/wikimusic-api
-- WikiMusic SSR: https://codeberg.org/jjba23/wikimusic-ssr
-- Yak: https://codeberg.org/jjba23/yak
-- Rephs: https://codeberg.org/jjba23/rephs
-- HSResumeBuilder: https://codeberg.org/jjba23/hsresumebuilder
-- JJBA: https://codeberg.org/jjba23/jjba
+- WikiMusic API: https://codeberg.org/jjba23-project-graveyard/legacy-wikimusic-api
+- WikiMusic SSR: https://codeberg.org/jjba23-project-graveyard/legacy-wikimusic-ssr
+- Yak: https://codeberg.org/jjba23-project-graveyard/legacy-yak
+- Rephs: https://codeberg.org/jjba23-project-graveyard/legacy-hsresumebuilder
+- HSResumeBuilder: https://codeberg.org/jjba23-project-graveyard/legacy-hsresumebuilder
+
+-------------
+
+* On Reproducibility, and Why GNU Guix? 🐂️
+
+A build should never fail because "it works on my machine." Software must aim to be transparent, fluid, powerful, and extensible, and for this, reproducibility is essential.
+
+With [[https://guix.gnu.org/][GNU Guix]], you get:
+
+- 🧠 *Infinite Expressiveness:* [[https://www.gnu.org/software/guile/][Guile Scheme]] provides total, unconstrained control over packages and build definitions.
+- 🎯 *Bit-Identical Environments:* Every dependency graph is declarative, immutable, and functionally derived.
+- ⏳ *Time Travel:* Recreate the exact system state from months or years ago using ~guix time-machine~.
+- ✨ *No Hidden State:* Build artifacts are pure functions of their inputs—zero implicit system dependencies.
+- 🔍 *Total Inspectability:* Easily inspect, modify, and patch any point in the build graph.
+
+Far from rigid, absolute reproducibility empowers fearless experimentation:
+
+- *Declarative Shells:* Instantly spin up isolated environments:
+  #+BEGIN_SRC sh
+  guix shell -m manifest.scm
+  #+END_SRC
+- 🔄 *Transactional Upgrades & Rollbacks:* Experiment freely. If an update breaks, rollbacks are atomic and instantaneous.
+- *Unified Tooling:* One tool seamlessly handles dev shells, containers, system configs, and package builds.
