@@ -16,48 +16,48 @@
 # along with free-alacarte.  If not, see <https://www.gnu.org/licenses/>.
 
 variables:
-  - &submit_job_image 'docker.io/jjba23/byggsteg-woodpecker-submit-job:v0.1.32'
-  - &poll_job_image 'docker.io/jjba23/byggsteg-woodpecker-poll-job:v0.1.32'
-  - &get_token_image 'docker.io/jjba23/byggsteg-woodpecker-get-token:v0.1.32'
-  - &jointhefreeworld_byggsteg_url 'https://byggsteg.jointhefreeworld.org'
+  - &submit_job_image "docker.io/jjba23/byggsteg-woodpecker-submit-job:v0.2.0"
+  - &poll_job_image "docker.io/jjba23/byggsteg-woodpecker-poll-job:v0.2.0"
+  - &get_token_image "docker.io/jjba23/byggsteg-woodpecker-get-token:v0.2.0"
+  - &jointhefreeworld_byggsteg_url "https://byggsteg.jointhefreeworld.org"
 
 clone:
   - name: "⬇️ Clone Git repository"
     image: woodpeckerci/plugin-git
     settings:
       depth: 1
-  
+
 steps:
   get-byggsteg-token:
-    name: "🔒 Get token @ Byggsteg"    
+    name: "🔒 Get token @ Byggsteg"
     image: *get_token_image
     when:
-      - event: [ push ]
+      - event: [push]
     settings:
       BYGGSTEG_EMAIL:
         from_secret: BYGGSTEG_EMAIL
       BYGGSTEG_PASSWORD:
         from_secret: BYGGSTEG_PASSWORD
       BYGGSTEG_URL: *jointhefreeworld_byggsteg_url
-      
+
   submit-byggsteg-job:
-    name: "💼 Submit job @ Byggsteg"    
+    name: "💼 Submit job @ Byggsteg"
     image: *submit_job_image
     when:
-      - event: [ push ]
+      - event: [push]
     settings:
       BYGGSTEG_URL: *jointhefreeworld_byggsteg_url
       BYGGSTEG_JOB_CODE: |
         (lambda()
           `((task . ("maak-test"))
             (project . "%%CI_REPO_NAME%%")
-            (branch-name . "%%CI_COMMIT_BRANCH%%")            
+            (branch-name . "%%CI_COMMIT_BRANCH%%")
             (clone-url . "%%CI_REPO_CLONE_URL%%")))
-            
+
   poll-byggsteg-job:
-    name: "🔄 Poll job status @ Byggsteg"    
+    name: "🔄 Poll job status @ Byggsteg"
     image: *poll_job_image
     when:
-      - event: [ push ]
-    settings:   
+      - event: [push]
+    settings:
       BYGGSTEG_URL: *jointhefreeworld_byggsteg_url
