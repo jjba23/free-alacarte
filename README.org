@@ -109,10 +109,6 @@ I can only extremely recommend the following resources to gain more understandin
 - Powerpoint explanation, by Wouter Swierstra: https://webspace.science.uu.nl/~swier004/talks/2018-fp-ams.pdf
 - Good alternative explanation and implementation, by Travis Cardwell: https://www.extrema.is/blog/2022/04/04/data-types-a-la-carte
 
-#+begin_html
-<div><img src="./resources/img/free-2.webp"/></div>
-#+end_html
-
 * Projects using Free a la Carte
 
 - WikiMusic API: https://github.com/jjba23-project-graveyard/legacy-wikimusic-api
@@ -120,26 +116,3 @@ I can only extremely recommend the following resources to gain more understandin
 - Yak: https://github.com/jjba23-project-graveyard/legacy-yak
 - Rephs: https://github.com/jjba23-project-graveyard/legacy-hsresumebuilder
 - HSResumeBuilder: https://github.com/jjba23-project-graveyard/legacy-hsresumebuilder
-
--------------
-
-* On Reproducibility, and Why GNU Guix? 🐂️
-
-A build should never fail because "it works on my machine." Software must aim to be transparent, fluid, powerful, and extensible, and for this, reproducibility is essential.
-
-With [[https://guix.gnu.org/][GNU Guix]], you get:
-
-- 🧠 *Infinite Expressiveness:* [[https://www.gnu.org/software/guile/][Guile Scheme]] provides total, unconstrained control over packages and build definitions.
-- 🎯 *Bit-Identical Environments:* Every dependency graph is declarative, immutable, and functionally derived.
-- ⏳ *Time Travel:* Recreate the exact system state from months or years ago using ~guix time-machine~.
-- ✨ *No Hidden State:* Build artifacts are pure functions of their inputs—zero implicit system dependencies.
-- 🔍 *Total Inspectability:* Easily inspect, modify, and patch any point in the build graph.
-
-Far from rigid, absolute reproducibility empowers fearless experimentation:
-
-- *Declarative Shells:* Instantly spin up isolated environments:
-  #+BEGIN_SRC sh
-  guix shell -m manifest.scm
-  #+END_SRC
-- 🔄 *Transactional Upgrades & Rollbacks:* Experiment freely. If an update breaks, rollbacks are atomic and instantaneous.
-- *Unified Tooling:* One tool seamlessly handles dev shells, containers, system configs, and package builds.
