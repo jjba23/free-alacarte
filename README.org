@@ -115,11 +115,11 @@ I can only extremely recommend the following resources to gain more understandin
 
 * Projects using Free a la Carte
 
-- WikiMusic API: https://codeberg.org/jjba23-project-graveyard/legacy-wikimusic-api
-- WikiMusic SSR: https://codeberg.org/jjba23-project-graveyard/legacy-wikimusic-ssr
-- Yak: https://codeberg.org/jjba23-project-graveyard/legacy-yak
-- Rephs: https://codeberg.org/jjba23-project-graveyard/legacy-hsresumebuilder
-- HSResumeBuilder: https://codeberg.org/jjba23-project-graveyard/legacy-hsresumebuilder
+- WikiMusic API: https://github.com/jjba23-project-graveyard/legacy-wikimusic-api
+- WikiMusic SSR: https://github.com/jjba23-project-graveyard/legacy-wikimusic-ssr
+- Yak: https://github.com/jjba23-project-graveyard/legacy-yak
+- Rephs: https://github.com/jjba23-project-graveyard/legacy-hsresumebuilder
+- HSResumeBuilder: https://github.com/jjba23-project-graveyard/legacy-hsresumebuilder
 
 -------------
 

@@ -5,13 +5,13 @@ maintainer:     Josep Bigorra <jjbigorra@gmail.com>
 build-type:     Simple
 license:        LGPL-3
 license-file: COPYING
-synopsis: Free monads based on intuitions from the Data types à la Carte.             
+synopsis: Free monads based on intuitions from the Data types à la Carte.
 description: Free monads based on intuitions from the Data types à la Carte paper. Combine functors and make embedded DSLs in Haskell.
-homepage: https://codeberg.org/jjba23/free-alacarte
+homepage: https://github.com/jjba23/free-alacarte
 extra-source-files:
       ./test/Free/AlaCarte/Test.hs
       ./test/Spec.hs
-                                                   
+
 library
   exposed-modules:
     Free.AlaCarte
