@@ -82,10 +82,14 @@ command is one argv list and nothing is assembled into a shell string."
   "Check the package metadata with `cabal check`."
   (run (list "cabal" "check") #:verbose? #t))
 
+(define (cabal-sdist)
+  "Build the source distribution tarball with cabal."
+  (run (list "cabal" "sdist") #:verbose? #t))
+
 (define (hackage)
-  "Check the Cabal metadata, build the sdist and the Haddock docs."
+  "Check the Cabal metadata, build the Hackage sdist and the Haddock docs."
   (cabal-check)
-  (sdist)
+  (cabal-sdist)
   (haddock))
 
 (define (test)
@@ -178,11 +182,14 @@ over general advice, and the narrowest rule here wins over the broadest.
 
 - Every user-visible change reaches the documentation: the README section that
   owns the feature, the Haddock for an exported name, and the release notes in
-  `CHANGELOG.org`.
+  `CHANGELOG.md`.
 - The library is documented in Haddock: `src/Free/AlaCarte.hs` carries a module
   header and a docstring on every exported type, class, method and function.
 - The package metadata is documentation too: `maak hackage` must keep `cabal
   check`, the source distribution and the Haddock build green.
+- `README.md` and `CHANGELOG.md` are Markdown because Hackage renders them on
+  the package page; keep the README examples compiling and the changelog
+  headings at the level the release tasks expect.
 - Explain why and when, never what: the code already says what.  A docstring's
   first line works as a summary on its own.
 - Spell an identifier the way the code spells it - the exact name, not a
@@ -190,7 +197,7 @@ over general advice, and the narrowest rule here wins over the broadest.
 - An example must run as written, copied from the test suite or from a real
   invocation.
 - No promises about the future and no changelog in the documentation; history
-  lives in `CHANGELOG.org`.
+  lives in `CHANGELOG.md`.
 "
    "## Security
 
@@ -391,13 +398,13 @@ over general advice, and the narrowest rule here wins over the broadest.
 ;; Every other file that carries the version, and the pattern that finds it
 ;; there.  The first group of each pattern is the version.
 (define version-copies
-  '(("README.org" . "=free-alacarte ([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+)=")))
+  '(("README.md" . "`free-alacarte ([0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+)`")))
 
 ;; The file the release notes are kept in, the level its release headings are
 ;; written at, and the heading its notes sit under.  #f when the repository
 ;; keeps no notes of its own.
-(define changelog-file "CHANGELOG.org")
-(define changelog-level "*")
+(define changelog-file "CHANGELOG.md")
+(define changelog-level "##")
 
 ;; The Debian changelog and the distribution recipe whose %changelog is a list
 ;; of releases.  #f where the repository has neither.
@@ -612,7 +619,7 @@ directory either, and a checkout is allowed to be a source tarball."
 (define (release-changelog-heading text)
   "Return the match of the first release heading in TEXT, or #f.
 
-A release heading is `* v1.2.3.4' -- the level this file says its releases are
+A release heading is `## v1.2.3.4' -- the level this file says its releases are
 written at, and a version that may carry the `v' the file gives it.  It is
 found by walking the matches rather than by anchoring with `^', which this
 regexp engine reads as the start of the whole string rather than of a line."
@@ -637,7 +644,7 @@ the entry was already there."
         (let* ((heading (release-changelog-heading text))
                (prefix (if heading (match:substring heading 1) ""))
                (wanted (~ "~a ~a~a" changelog-level prefix version))
-               (entry (~ "~a ~a~a (~a)\n\n~a* Changed\n\n- ~a\n\n"
+               (entry (~ "~a ~a~a (~a)\n\n~a# Changed\n\n- ~a\n\n"
                          changelog-level prefix version (release-day)
                          changelog-level (release-indent notes))))
           (if (string-contains text wanted)
@@ -652,7 +659,7 @@ the entry was already there."
                     changelog-file)
                   (task-error "release: ~a has no release heading this task can find"
                               #:args (list changelog-file)
-                              #:hint "Write one as (* 0.0.1.0 (2026-01-01)).")))))))
+                              #:hint "Write one as ## 0.0.1.0 (2026-01-01).")))))))
 
 (define (release-debian! version notes)
   "Write the Debian changelog entry for VERSION, signed and dated today."

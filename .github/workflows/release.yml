@@ -41,11 +41,11 @@ jobs:
           set -eu
           version="${GITHUB_REF_NAME#v}"
           awk -v v="$version" '
-            /^\* / { printing = (index($0, "* " v " ") == 1) ; next }
+            /^## / { printing = (index($0, "## " v " ") == 1) ; next }
             printing { print }
-          ' CHANGELOG.org > notes.md
+          ' CHANGELOG.md > notes.md
           if [ ! -s notes.md ]; then
-            echo "CHANGELOG.org has no section for $version" >&2
+            echo "CHANGELOG.md has no section for $version" >&2
             exit 1
           fi
 

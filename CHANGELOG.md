@@ -1,14 +1,11 @@
-#+title: free-alacarte changelog
-#+author: Josep Bigorra
-#+email: jjbigorra@gmail.com
-#+options: toc:nil
+# Changelog
 
 Notable changes, newest first.  Releases before 1.0.1.0 were not recorded in
 this file; the git history is the record.
 
-* 1.3.0.0 (2026-12-16)
+## 1.3.0.0 (2026-12-16)
 
-** Added
+### Added
 
 - `Free.AlaCarte.TH`: Template Haskell smart-constructor generation from
   ordinary effect declarations whose final field is `a` or `r -> a`.  The module
@@ -23,16 +20,16 @@ this file; the git history is the record.
   `test/Free/AlaCarte/Test.hs` checks the generator on record constructors and
   renamed constructors (23 examples).
 
-** Changed
+### Changed
 
-- `README.org` gains a "Generating smart constructors with Template Haskell"
+- `README.md` gains a "Generating smart constructors with Template Haskell"
   section and the CQRS example uses the generator; `VISION.md` describes the
   helper module, its supported shapes and its limits; `PERFORMANCE.md` notes
   that generated constructors have no run-time cost.
 
-* 1.2.0.0 (2026-12-16)
+## 1.2.0.0 (2026-12-16)
 
-** Added
+### Added
 
 - `benchmark/Bench.hs` and `maak bench`: a base-only benchmark comparing direct
   pure and `IORef` code with `foldFree` and `exec`; `PERFORMANCE.md` records the
@@ -51,7 +48,7 @@ this file; the git history is the record.
   in `extra-source-files`, `autogen-modules`, trimmed default extensions, base
   bounds and dependency bounds.  `cabal check` reports no warnings.
 
-** Fixed
+### Fixed
 
 - `Applicative (Free f)` now defines `(*>)` and `(<*)` structurally.  The
   default `(*>) = liftA2 (flip const)` mapped over the whole right-hand program
@@ -59,15 +56,15 @@ this file; the git history is the record.
   time and allocation (N = 2000: 36.7 ms / 340 MB before; N = 1000 after:
   0.146 ms / ~0 MB).  `PERFORMANCE.md` has the numbers.
 
-** Changed
+### Changed
 
-- `README.org` updates the Maak task summary and adds a performance and
+- `README.md` updates the Maak task summary and adds a performance and
   trade-offs section linking `PERFORMANCE.md`; `VISION.md` reflects the expanded
   suite and benchmark.
 
-* 1.1.0.0 (2026-12-16)
+## 1.1.0.0 (2026-12-16)
 
-** Added
+### Added
 
 - The project follows the conventions of its sibling repositories:
   `AI_POLICY.md`, this changelog, `VISION.md`, the shared badges, an
@@ -90,7 +87,7 @@ this file; the git history is the record.
   free monad, `foldFree` and a worked example, and the trickier instances and
   equations are commented in place.  The module has an explicit export list and
   Haddock reports 100% coverage.
-- `README.org` keeps the teletype and filesystem example and extends it with a
+- `README.md` keeps the teletype and filesystem example and extends it with a
   pure `foldFree` interpreter and a complete CQRS command and persistence
   repository program; both new examples compile and run against the library.
 - The library and the README examples build with GHC 9.10.3, 9.12.3 and 9.14.1,
@@ -98,7 +95,7 @@ this file; the git history is the record.
   the time of writing the latest upstream releases are GHC 9.10.3, 9.12.5 and
   9.14.2, and Stackage's latest LTS, `lts-24.72`, pins GHC 9.10.3.)
 
-** Changed
+### Changed
 
 - Relicensed from the GNU Lesser General Public License, version 3 or later, to
   the MIT License, matching the other projects in the collection.  `LICENSE`
@@ -112,14 +109,14 @@ this file; the git history is the record.
 - The Stack resolver moved from `lts-24.3` to `lts-24.72`, the latest Stackage
   LTS, which still pins GHC 9.10.3; the suite passes on it.
 
-* 1.0.1.0 (2026-03-03)
+## 1.0.1.0 (2026-03-03)
 
-** Added
+### Added
 
 - A Nix flake (`flake.nix`, `flake.lock`) providing the development shell, and
   a Stack configuration that builds inside it (`stack.yaml` with `nix:
   enable: true`, `hie.yaml` for the editor).
 
-** Changed
+### Changed
 
 - The version moved from 1.0.0.9 to 1.0.1.0.

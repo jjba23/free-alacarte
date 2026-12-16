@@ -401,11 +401,14 @@ No exceptions without your human partner's permission.
 
 - Every user-visible change reaches the documentation: the README section that
   owns the feature, the Haddock for an exported name, and the release notes in
-  `CHANGELOG.org`.
+  `CHANGELOG.md`.
 - The library is documented in Haddock: `src/Free/AlaCarte.hs` carries a module
   header and a docstring on every exported type, class, method and function.
 - The package metadata is documentation too: `maak hackage` must keep `cabal
   check`, the source distribution and the Haddock build green.
+- `README.md` and `CHANGELOG.md` are Markdown because Hackage renders them on
+  the package page; keep the README examples compiling and the changelog
+  headings at the level the release tasks expect.
 - Explain why and when, never what: the code already says what.  A docstring's
   first line works as a summary on its own.
 - Spell an identifier the way the code spells it - the exact name, not a
@@ -413,7 +416,7 @@ No exceptions without your human partner's permission.
 - An example must run as written, copied from the test suite or from a real
   invocation.
 - No promises about the future and no changelog in the documentation; history
-  lives in `CHANGELOG.org`.
+  lives in `CHANGELOG.md`.
 
 ## Security
 
