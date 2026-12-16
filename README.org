@@ -28,7 +28,7 @@ Read further for the classical teletype and filesystem example, and much more ex
 Tested with GHC 9.10.3, 9.12.3 and 9.14.1.
 #+end_quote
 
-This is =free-alacarte 1.2.0.0=.  What changed, and what breaks, is in
+This is =free-alacarte 1.3.0.0=.  What changed, and what breaks, is in
 [[file:CHANGELOG.org][CHANGELOG.org]]; [[file:VISION.md][VISION.md]] says where this is
 going next.
 
