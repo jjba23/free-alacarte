@@ -1,13 +1,13 @@
 cabal-version: 1.12
 name: free-alacarte
-version: 1.0.1.0
+version: 1.1.0.0
 maintainer:     Josep Bigorra <jjbigorra@gmail.com>
 build-type:     Simple
 license:        MIT
 license-file: LICENSE
 tested-with:    GHC == 9.10.3, GHC == 9.12.3, GHC == 9.14.1
-synopsis: Free monads based on intuitions from the Data types à la Carte.
-description: Free monads based on intuitions from the Data types à la Carte paper. Combine functors and make embedded DSLs in Haskell.
+synopsis: Free monads based on intuitions from the Data types ?? la Carte.
+description: Free monads based on intuitions from the Data types ?? la Carte paper. Combine functors and make embedded DSLs in Haskell.
 homepage: https://github.com/jjba23/free-alacarte
 extra-source-files:
       ./README.org

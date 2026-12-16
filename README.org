@@ -1,30 +1,30 @@
-#+title: Free à la Carte
-#+subtitle: Free monads based on intuitions from the Data types à la Carte paper
+#+title: Free ?? la Carte
+#+subtitle: Free monads based on intuitions from the Data types ?? la Carte paper
 #+author: Josep Bigorra
 #+email: jjbigorra@gmail.com
 #+language: en
 #+options: toc:nil num:nil
-#+description: Free monads built from the Data types à la Carte coproduct: compose effect functors into one embedded DSL in Haskell.
+#+description: Free monads built from the Data types ?? la Carte coproduct: compose effect functors into one embedded DSL in Haskell.
 #+keywords: haskell, free monad, data types a la carte, extensible effects, edsl, haskell library
 
 [[./badges/haskell-ghc910.svg]] [[./badges/nix-flake.svg]] [[./badges/maak.svg]] [[./badges/license-mit.svg]] [[https://github.com/jjba23/free-alacarte/actions/workflows/ci.yml/badge.svg][CI]]
 
-#+attr_html: :width 640 :alt Free à la Carte banner
+#+attr_html: :width 640 :alt Free ?? la Carte banner
 [[./resources/img/free-1.webp]]
 
 #+begin_quote
 *Combine functors and make embedded DSLs in Haskell.*
 
-Free monads based on intuitions from the [[https://webspace.science.uu.nl/~swier004/publications/2008-jfp.pdf][Data types à la Carte paper]] by Wouter Swierstra.
+Free monads based on intuitions from the [[https://webspace.science.uu.nl/~swier004/publications/2008-jfp.pdf][Data types ?? la Carte paper]] by Wouter Swierstra.
 #+end_quote
 
 Read further for the classical teletype and filesystem example, and much more explanation.
 
 - *What it is* :: a small Haskell library that turns effect functors into one coproduct and runs the free monad built on it.
-- *Who it is for* :: Haskell programmers writing embedded DSLs and small effect systems who want the à la carte idea in a single module they can read in an afternoon.
+- *Who it is for* :: Haskell programmers writing embedded DSLs and small effect systems who want the ?? la carte idea in a single module they can read in an afternoon.
 - *Why you will like it* :: one module, `base` as its only dependency, and a test suite that doubles as a runnable example of composing `FileSystem` and `Logger` effects.
 
-This is =free-alacarte 1.0.1.0=.  What changed, and what breaks, is in
+This is =free-alacarte 1.1.0.0=.  What changed, and what breaks, is in
 [[file:CHANGELOG.org][CHANGELOG.org]]; [[file:VISION.md][VISION.md]] says where this is
 going next.
 
@@ -38,7 +38,7 @@ disagree.
 
 Tested with GHC 9.10.3, 9.12.3 and 9.14.1.
 
-If you like my work, please support me by [[https://bmc.link/jjbigorra][buying me a cup of coffee ☕]] so I can continue with a lot of motivation.
+If you like my work, please support me by [[https://bmc.link/jjbigorra][buying me a cup of coffee ???]] so I can continue with a lot of motivation.
 
 ** Free a la Carte tests
 The tests for Free a la Carte are a great place to learn the basics and take inspiration.
@@ -389,7 +389,7 @@ injection with lifting one layer into the free monad.
 
 * More on the topic
 
-I can only extremely recommend the following resources to gain more understanding about the ideas and intuitions behind this library, and behind Data types à la Carte.
+I can only extremely recommend the following resources to gain more understanding about the ideas and intuitions behind this library, and behind Data types ?? la Carte.
 
 - Original paper, by Wouter Swierstra: https://webspace.science.uu.nl/~swier004/publications/2008-jfp.pdf
 - Powerpoint explanation, by Wouter Swierstra: https://webspace.science.uu.nl/~swier004/talks/2018-fp-ams.pdf
