@@ -5,9 +5,7 @@
 [![Nix flake](https://raw.githubusercontent.com/jjba23/free-alacarte/trunk/badges/nix-flake.svg)](https://nixos.org/)
 [![Maak](https://raw.githubusercontent.com/jjba23/free-alacarte/trunk/badges/maak.svg)](https://github.com/jjba23/maak)
 [![MIT license](https://raw.githubusercontent.com/jjba23/free-alacarte/trunk/badges/license-mit.svg)](https://github.com/jjba23/free-alacarte/blob/trunk/LICENSE)
-[![GitHub](https://raw.githubusercontent.com/jjba23/free-alacarte/trunk/badges/vcs-github.svg)](https://github.com/jjba23/free-alacarte)
 
-![Free à la Carte banner](https://raw.githubusercontent.com/jjba23/free-alacarte/trunk/resources/img/free-1.webp)
 
 > **Combine functors and make embedded DSLs in Haskell.**
 >
