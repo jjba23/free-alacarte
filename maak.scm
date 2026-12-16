@@ -28,8 +28,8 @@
   #:use-module (ice-9 regex)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-13)
-  #:export (agents build check clean default dev fmt hr hot-reload release
-            sdist sync-version test version version-check))
+  #:export (agents bench build check clean default dev fmt hackage haddock hr
+            hot-reload release sdist sync-version test version version-check))
 
 ;; ====== Maak constants ======
 
@@ -69,6 +69,24 @@ command is one argv list and nothing is assembled into a shell string."
 (define (sdist)
   "Build a source distribution tarball."
   (stack-task "sdist" "."))
+
+(define (bench)
+  "Build and run the benchmark."
+  (stack-task "bench"))
+
+(define (haddock)
+  "Build the Haddock documentation for this package."
+  (stack-task "haddock" "--no-haddock-deps"))
+
+(define (cabal-check)
+  "Check the package metadata with `cabal check`."
+  (run (list "cabal" "check") #:verbose? #t))
+
+(define (hackage)
+  "Check the Cabal metadata, build the sdist and the Haddock docs."
+  (cabal-check)
+  (sdist)
+  (haddock))
 
 (define (test)
   "Build and run the test suite."
@@ -160,9 +178,11 @@ over general advice, and the narrowest rule here wins over the broadest.
 
 - Every user-visible change reaches the documentation: the README section that
   owns the feature, the Haddock for an exported name, and the release notes in
-  `CHANGELOG.org` under the unreleased heading.
+  `CHANGELOG.org`.
 - The library is documented in Haddock: `src/Free/AlaCarte.hs` carries a module
   header and a docstring on every exported type, class, method and function.
+- The package metadata is documentation too: `maak hackage` must keep `cabal
+  check`, the source distribution and the Haddock build green.
 - Explain why and when, never what: the code already says what.  A docstring's
   first line works as a summary on its own.
 - Spell an identifier the way the code spells it - the exact name, not a
@@ -203,6 +223,8 @@ over general advice, and the narrowest rule here wins over the broadest.
 - GHC specifics: measure with `+RTS -s` or a criterion benchmark before
   changing code, keep an accumulator strict when a lazy one would build a
   thunk, and profile rather than guess where the time goes.
+- Run `maak bench` before changing an `Applicative`/`Monad` instance or the
+  fold; the numbers and the trade-offs belong in `PERFORMANCE.md`.
 - A shortcut that buys speed costs clarity; it gets a measurement and a
   `shortcut:` comment saying what it costs and when to revisit it.
 - Coverage instrumentation is slow by design: iterate without it, and measure
@@ -380,7 +402,7 @@ over general advice, and the narrowest rule here wins over the broadest.
 (define spec-file #f)
 
 ;; What has to pass before the release commit is made, as tasks of this file.
-(define release-gate '("check" "test"))
+(define release-gate '("check" "test" "hackage"))
 
 ;; #t when the tag workflow publishes the release itself, with the artefacts
 ;; that repository ships; #f when `maak release' opens it on the forge.

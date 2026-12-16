@@ -6,6 +6,41 @@
 Notable changes, newest first.  Releases before 1.0.1.0 were not recorded in
 this file; the git history is the record.
 
+* 1.2.0.0 (2026-12-16)
+
+** Added
+
+- `benchmark/Bench.hs` and `maak bench`: a base-only benchmark comparing direct
+  pure and `IORef` code with `foldFree` and `exec`; `PERFORMANCE.md` records the
+  measurements, methodology, costs and advice.
+- `maak hackage` (and `maak haddock`): `cabal check`, `stack sdist` and the
+  Haddock build; `hackage` is now part of the release gate, and `cabal-install`
+  is in the flake dev shell.
+- `test/Free/AlaCarte/UseCases.hs`: real-world use cases for CQRS commands over
+  an in-memory repository with an audit log, and pure configuration lookup
+  interpreted into `Either`.  `test/Free/AlaCarte/Test.hs` also tests `inj` and
+  `prj` directly, runs pure `foldFree` counter and trace interpreters, and checks
+  monad/`foldFree`/`inj`/`prj` laws with QuickCheck (21 examples).
+- The Cabal metadata is Hackage-ready: `cabal-version: 3.0`, `author`,
+  `copyright`, `category`, `bug-reports`, `source-repository head`,
+  `extra-doc-files` (including `PERFORMANCE.md`), test resources and benchmarks
+  in `extra-source-files`, `autogen-modules`, trimmed default extensions, base
+  bounds and dependency bounds.  `cabal check` reports no warnings.
+
+** Fixed
+
+- `Applicative (Free f)` now defines `(*>)` and `(<*)` structurally.  The
+  default `(*>) = liftA2 (flip const)` mapped over the whole right-hand program
+  at each step, making `replicateM_` and other sequential builders quadratic in
+  time and allocation (N = 2000: 36.7 ms / 340 MB before; N = 1000 after:
+  0.146 ms / ~0 MB).  `PERFORMANCE.md` has the numbers.
+
+** Changed
+
+- `README.org` updates the Maak task summary and adds a performance and
+  trade-offs section linking `PERFORMANCE.md`; `VISION.md` reflects the expanded
+  suite and benchmark.
+
 * 1.1.0.0 (2026-12-16)
 
 ** Added

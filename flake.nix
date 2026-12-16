@@ -18,6 +18,7 @@
         default = pkgs.mkShell {
           buildInputs = with pkgs; [
             gnumake
+            cabal-install
             haskell-language-server
             cachix
             ormolu

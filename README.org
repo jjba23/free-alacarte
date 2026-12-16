@@ -1,10 +1,10 @@
 #+title: Free a la Carte
-#+subtitle: Free monads based on intuitions from the Data types ?? la Carte paper
+#+subtitle: Free monads based on intuitions from the Data types à la Carte paper
 #+author: Josep Bigorra
 #+email: jjbigorra@gmail.com
 #+language: en
 #+options: toc:nil num:nil
-#+description: Free monads built from the Data types ?? la Carte coproduct: compose effect functors into one embedded DSL in Haskell.
+#+description: Free monads built from the Data types à la Carte coproduct: compose effect functors into one embedded DSL in Haskell.
 #+keywords: haskell, free monad, data types a la carte, extensible effects, edsl, haskell library
 
 [[./badges/haskell-ghc910.svg]] [[./badges/nix-flake.svg]] [[./badges/maak.svg]] [[./badges/license-mit.svg]] [[https://github.com/jjba23/free-alacarte/actions/workflows/ci.yml/badge.svg][CI]]
@@ -21,27 +21,37 @@ Free monads based on intuitions from the [[https://webspace.science.uu.nl/~swier
 Read further for the classical teletype and filesystem example, and much more explanation.
 
 - *What it is* :: a small Haskell library that turns effect functors into one coproduct and runs the free monad built on it.
-- *Who it is for* :: Haskell programmers writing embedded DSLs and small effect systems who want the ?? la carte idea in a single module they can read in an afternoon.
+- *Who it is for* :: Haskell programmers writing embedded DSLs and small effect systems who want the à la carte idea in a single module they can read in an afternoon.
 - *Why you will like it* :: one module, `base` as its only dependency, and a test suite that doubles as a runnable example of composing `FileSystem` and `Logger` effects.
 
 #+begin_quote
 Tested with GHC 9.10.3, 9.12.3 and 9.14.1.
 #+end_quote
 
+This is =free-alacarte 1.1.0.0=.  What changed, and what breaks, is in
+[[file:CHANGELOG.org][CHANGELOG.org]]; [[file:VISION.md][VISION.md]] says where this is
+going next.
+
 This project uses [[https://github.com/jjba23/maak][Maak]] as its automation system.  Three tasks matter:
 ~maak build~ compiles the library, ~maak check~ compiles the library and the
 test suite without running it, and ~maak test~ builds and runs the suite.
-~maak agents~ regenerates
-[[file:AGENTS.md][AGENTS.md]] from the pinned skills and the practices kept in
-~maak.scm~, and ~maak version-check~ fails when the files that name the version
-disagree.
+~maak hackage~ runs ~cabal check~, builds the source distribution and the
+Haddock documentation, and ~maak bench~ runs the benchmark.  ~maak agents~
+regenerates [[file:AGENTS.md][AGENTS.md]] from the pinned skills and the
+practices kept in ~maak.scm~, and ~maak version-check~ fails when the files that
+name the version disagree.
 
 If you like my work, please support me by [[https://bmc.link/jjbigorra][buying me a cup of coffee ]] so I can continue with a lot of motivation.
 
 ** Free a la Carte tests
 The tests for Free a la Carte are a great place to learn the basics and take inspiration.
 
-Check it out: [[./test/Free/AlaCarte/Test.hs][./test/Free/AlaCarte/Test.hs]]
+Check it out: [[./test/Free/AlaCarte/Test.hs][./test/Free/AlaCarte/Test.hs]] and the
+use cases in
+[[./test/Free/AlaCarte/UseCases.hs][./test/Free/AlaCarte/UseCases.hs]]: CQRS
+commands over an in-memory repository with an audit log, and pure configuration
+interpretation with ~interpret~.  The suite also checks the monad and
+~foldFree~ laws with QuickCheck (21 examples in total).
 
 ** Teletype + Filesystem example
 
@@ -385,9 +395,30 @@ replacing the ~Repository~ instance or folding it with a pure interpreter.
 The smart constructors are one line each because ~send~ combines the ~:<:~
 injection with lifting one layer into the free monad.
 
+** Performance and trade-offs
+
+Free monads build an explicit program tree and interpret it, so they trade raw
+speed for composability and for several interpreters of the same program.  The
+benchmark in ~benchmark/Bench.hs~ (run with ~maak bench~) measures the overhead
+for a 500,000-step counter program:
+
+| case          | minimum time | allocated |
+|---------------+--------------+-----------|
+| direct pure   | 0.109 ms     | 0.0 MB    |
+| foldFree pure | 76.617 ms    | 148.7 MB  |
+| direct IO     | 0.586 ms     | 8.0 MB    |
+| exec IO       | 8.979 ms     | 122.4 MB  |
+
+For a few dozen effects the absolute cost is microseconds; for tight loops or
+millions of trivial steps direct code is faster.  Note how ~Applicative~ for
+~Free~ defines ~(*>)~ and ~(<*)~ structurally: the default ~(*>) =
+liftA2 (flip const)~ made ~replicateM_~ quadratic (N=2000 took 36.7 ms and
+340 MB before the fix in 1.2.0.0).  The full analysis, methodology and guidance
+are in [[file:PERFORMANCE.md][PERFORMANCE.md]].
+
 * More on the topic
 
-I can only extremely recommend the following resources to gain more understanding about the ideas and intuitions behind this library, and behind Data types ?? la Carte.
+I can only extremely recommend the following resources to gain more understanding about the ideas and intuitions behind this library, and behind Data types à la Carte.
 
 - Original paper, by Wouter Swierstra: https://webspace.science.uu.nl/~swier004/publications/2008-jfp.pdf
 - Powerpoint explanation, by Wouter Swierstra: https://webspace.science.uu.nl/~swier004/talks/2018-fp-ams.pdf

@@ -10,7 +10,7 @@ trusting and easy to teach.
 
 ## Where free-alacarte is today
 
-At version 1.1.0.0 the library is one module, `src/Free/AlaCarte.hs` (about five
+At version 1.2.0.0 the library is one module, `src/Free/AlaCarte.hs` (about six
 hundred lines including its Haddock documentation), MIT licensed, built with
 Cabal and Stack (`lts-24.72`) inside a Nix flake, and tested with GHC 9.10.3,
 9.12.3 and 9.14.1.
@@ -27,7 +27,8 @@ What exists and is tested:
   used in a program that carries several.
 - **The free monad, `Free f`.** `Pure` holds a value and `Impure` holds one
   layer of the functor around the rest of the program, with `Functor`,
-  `Applicative` and `Monad` instances that fold through the layers.
+  `Applicative` and `Monad` instances that fold through the layers.  `(*>)`
+  and `(<*)` are written structurally, which keeps `replicateM_` linear.
 - **Smart constructors with `liftF` and `send`.** `liftF` lifts one layer of
   a functor into a free program and `send` does the same with the `:<:`
   injection, so a smart constructor is one line; `injectFree` remains the
@@ -45,7 +46,13 @@ What exists and is tested:
   `FileSystem` functor and a `Logger` functor, their `Exec` instances, the smart
   constructors they need, and one program that composes both effects through
   `FileSystem :+: Logger`.  It also interprets a `Logger` program purely with
-  `interpret`.
+  `interpret`, checks the monad and `foldFree` laws with QuickCheck, and
+  `test/Free/AlaCarte/UseCases.hs` runs a CQRS command/repository/audit flow
+  and pure configuration interpretation.
+- **A benchmark and Hackage packaging.** `benchmark/Bench.hs` (`maak bench`)
+  compares direct code, `foldFree` and `exec`, and `PERFORMANCE.md` records the
+  numbers and trade-offs.  `maak hackage` runs `cabal check`, `stack sdist` and
+  Haddock; `cabal check` reports no warnings.
 
 What it does not do is stated as plainly. `exec` is the only runner that
 consumes an `Exec` instance and it targets `IO`; `interpret` can run a program
@@ -70,13 +77,9 @@ unordered set. The library has one dependency, `base`, and keeps it that way.
 
 ## Features that are in scope and not built yet
 
-- **Direct tests for `inj` and `prj`.** The suite exercises them through the
-  smart constructors of a composed effect stack; a test that reads a member
-  back out with `prj`, on both sides of `:+:` and with a miss returning
-  `Nothing`, is a small missing case.
-- **A law test for `foldFree`.** The fold is the unique homomorphism from the
-  free monad and its two defining equations are documented in the Haddock; an
-  assertion in the suite that `foldFree Pure Impure == id` would pin them.
+- **A benchmark baseline.** `maak bench` reports numbers on the current machine;
+  storing a baseline beside it would make a regression such as the `(*>)`
+  quadratic one fail a gate automatically.
 
 ## New features that would be worth having
 
@@ -101,7 +104,9 @@ unordered set. The library has one dependency, `base`, and keeps it that way.
 
 The others do more than free-alacarte should try to match. They are useful to
 read for the shapes a handler can take, and none of them is the reason to grow
-this library past what a page of Haddock and one test suite can explain.
+this library past what a page of Haddock and one test suite can explain.  All of
+them pay the general cost of an explicit program tree described in
+`PERFORMANCE.md`; the difference is size and ergonomics, not a free lunch.
 
 ## In the long run
 
@@ -114,8 +119,8 @@ this library past what a page of Haddock and one test suite can explain.
 
 ## Closing
 
-The in-scope items are the cheapest things a contributor can land: a direct
-test, a pure interpretation, a law. Anything that changes the public API,
-the shape of the coproduct or the licence deserves an argument before a patch.
+The in-scope item is the benchmark baseline.  Anything that changes the public
+API, the shape of the coproduct or the licence deserves an argument before a
+patch.
 
 *This document describes intent, not commitments.*

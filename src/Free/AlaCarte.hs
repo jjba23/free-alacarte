@@ -343,6 +343,12 @@ data Free f a
 -- mapping the function over the argument program; an unfinished function
 -- program keeps its layer and pushes the application into its continuation.
 --
+-- '(*>)' and '(<*)' are written out as structural recursion as well.  The
+-- default @(*>) = liftA2 (flip const)@ maps over the whole right-hand
+-- program at every step, which makes @replicateM_@ quadratic in the number
+-- of steps; the direct definition keeps building a sequential program
+-- linear.
+--
 -- This is the structural recursion of the free monad, written out rather
 -- than derived through @ap@, so it follows the shape of the program tree.
 instance (Functor f) => Applicative (Free f) where
@@ -358,6 +364,22 @@ instance (Functor f) => Applicative (Free f) where
   -- A layer is preserved, with the application pushed into its
   -- continuation.
   Impure f <*> t = Impure (fmap (<*> t) f)
+
+  {-# INLINEABLE (*>) #-}
+  (*>) :: Free f a -> Free f b -> Free f b
+  -- A finished left program runs the right one.
+  Pure _ *> t = t
+  -- A layer on the left is preserved and the right program is appended to
+  -- its continuation; the right program is not traversed while building.
+  Impure f *> t = Impure (fmap (*> t) f)
+
+  {-# INLINEABLE (<*) #-}
+  (<*) :: Free f a -> Free f b -> Free f a
+  -- A finished left result has to run the right program to reach the end.
+  Pure x <* t = t *> Pure x
+  -- A layer on the left is preserved; the right program runs after the rest
+  -- of the left program.
+  Impure f <* t = Impure (fmap (<* t) f)
 
 -- | The monad instance of the free monad.
 --

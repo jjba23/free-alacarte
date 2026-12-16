@@ -253,10 +253,10 @@ Confirm:
 **"Other tests" means the project's suite, not just your file.** A
 green run of the test you wrote is not a green suite. Before you call
 the change done, run the project's test command (bare `pytest`,
-`npm test`, `cargo test` ??? whatever the repo uses) even when your task
+`npm test`, `cargo test` — whatever the repo uses) even when your task
 named only one test file. A scope statement in your task bounds the
-deliverable, not your verification. Any failure that run shows ???
-including one you didn't cause ??? goes in your report by name; a red
+deliverable, not your verification. Any failure that run shows —
+including one you didn't cause — goes in your report by name; a red
 test you watched scroll past and didn't mention is a report falsified
 by omission.
 
@@ -282,7 +282,7 @@ Next failing test for next feature.
 | **Shows intent** | Demonstrates desired API | Obscures what code should do |
 
 When writing or changing any test, read [writing-good-tests.md](writing-good-tests.md) for the rules that keep tests honest:
-- Name the production change that would make the test fail ??? before writing it
+- Name the production change that would make the test fail — before writing it
 - Assert on real behavior, never on mock behavior
 - Keep test-only code in test utilities, out of production classes
 - Understand a dependency's side effects before mocking it
@@ -292,14 +292,14 @@ When writing or changing any test, read [writing-good-tests.md](writing-good-tes
 | Excuse | Reality |
 |--------|---------|
 | "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
-| "I'll test after" | Tests written after pass immediately ??? which proves nothing. They may test the wrong thing, test the implementation instead of the behavior, or miss the edge case you forgot. You never watched it fail, so you never proved it can catch the bug. Test-first forces that failure. |
-| "Tests after achieve same goals (spirit not ritual)" | Tests-after answer "what does this do?"; tests-first answer "what should this do?" Tests written after are biased by the code you already wrote ??? you verify the cases you remembered, not the ones you'd have discovered. Coverage without proof the tests work. |
-| "Already manually tested" | Manual testing is ad-hoc: no record of what you covered, no way to re-run it when the code changes, easy to forget cases under pressure. "Worked when I tried it" ??? comprehensive. Automated tests run the same way every time. |
-| "Deleting X hours is wasteful" | Sunk cost fallacy ??? that time is already spent either way. The real choice: rewrite with TDD (high confidence) vs. keep it and bolt tests on after (low confidence, likely bugs). Keeping code you can't trust is the waste. |
+| "I'll test after" | Tests written after pass immediately — which proves nothing. They may test the wrong thing, test the implementation instead of the behavior, or miss the edge case you forgot. You never watched it fail, so you never proved it can catch the bug. Test-first forces that failure. |
+| "Tests after achieve same goals (spirit not ritual)" | Tests-after answer "what does this do?"; tests-first answer "what should this do?" Tests written after are biased by the code you already wrote — you verify the cases you remembered, not the ones you'd have discovered. Coverage without proof the tests work. |
+| "Already manually tested" | Manual testing is ad-hoc: no record of what you covered, no way to re-run it when the code changes, easy to forget cases under pressure. "Worked when I tried it" ≠ comprehensive. Automated tests run the same way every time. |
+| "Deleting X hours is wasteful" | Sunk cost fallacy — that time is already spent either way. The real choice: rewrite with TDD (high confidence) vs. keep it and bolt tests on after (low confidence, likely bugs). Keeping code you can't trust is the waste. |
 | "Keep as reference, write tests first" | You'll adapt it. That's testing after. Delete means delete. |
 | "Need to explore first" | Fine. Throw away exploration, start with TDD. |
 | "Test hard = design unclear" | Listen to test. Hard to test = hard to use. |
-| "TDD will slow me down" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, lets you refactor without fear. "Pragmatic" shortcuts mean debugging in production ??? slower, not faster. |
+| "TDD will slow me down" | TDD IS the pragmatic path: catches bugs before commit, prevents regressions, lets you refactor without fear. "Pragmatic" shortcuts mean debugging in production — slower, not faster. |
 | "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
 | "Existing code has no tests" | You're improving it. Add tests for existing code. |
 
@@ -391,8 +391,8 @@ Never fix bugs without a test.
 ## Final Rule
 
 ```
-Production code ??? test exists and failed first
-Otherwise ??? not TDD
+Production code → test exists and failed first
+Otherwise → not TDD
 ```
 
 No exceptions without your human partner's permission.
@@ -401,9 +401,11 @@ No exceptions without your human partner's permission.
 
 - Every user-visible change reaches the documentation: the README section that
   owns the feature, the Haddock for an exported name, and the release notes in
-  `CHANGELOG.org` under the unreleased heading.
+  `CHANGELOG.org`.
 - The library is documented in Haddock: `src/Free/AlaCarte.hs` carries a module
   header and a docstring on every exported type, class, method and function.
+- The package metadata is documentation too: `maak hackage` must keep `cabal
+  check`, the source distribution and the Haddock build green.
 - Explain why and when, never what: the code already says what.  A docstring's
   first line works as a summary on its own.
 - Spell an identifier the way the code spells it - the exact name, not a
@@ -444,6 +446,8 @@ No exceptions without your human partner's permission.
 - GHC specifics: measure with `+RTS -s` or a criterion benchmark before
   changing code, keep an accumulator strict when a lazy one would build a
   thunk, and profile rather than guess where the time goes.
+- Run `maak bench` before changing an `Applicative`/`Monad` instance or the
+  fold; the numbers and the trade-offs belong in `PERFORMANCE.md`.
 - A shortcut that buys speed costs clarity; it gets a measurement and a
   `shortcut:` comment saying what it costs and when to revisit it.
 - Coverage instrumentation is slow by design: iterate without it, and measure

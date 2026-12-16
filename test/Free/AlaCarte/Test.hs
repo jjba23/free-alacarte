@@ -9,6 +9,7 @@ import Data.Text qualified as T
 import Free.AlaCarte
 import Relude
 import Test.Hspec
+import Test.QuickCheck qualified as QC
 
 data FileSystem a
   = MyReadFile FilePath (Either UnicodeException Text -> a)
@@ -55,6 +56,46 @@ logInfo message = send (LogInfo message ())
 logToMaybe :: Logger x -> Maybe x
 logToMaybe (LogInfo _message next) = Just next
 
+-- | Two small effects used to check the ':<:' injections directly.
+data LeftEffect a = LeftEffect Int a
+  deriving (Eq, Show, Functor)
+
+data RightEffect a = RightEffect String a
+  deriving (Eq, Show, Functor)
+
+-- | A counter effect and a pure fold that threads its state through the
+-- program.  It uses only 'base', so it can be interpreted anywhere.
+data Counter a
+  = ReadCounter (Int -> a)
+  | AddCounter Int a
+  deriving (Functor)
+
+readCounter :: Free Counter Int
+readCounter = liftF (ReadCounter id)
+
+addCounter :: Int -> Free Counter ()
+addCounter n = liftF (AddCounter n ())
+
+runCounter :: Free Counter a -> (Int, a)
+runCounter program = foldFree (\x s -> (s, x)) step program 0
+  where
+    step = \case
+      ReadCounter next -> \s -> next s s
+      AddCounter n next -> \s -> next (s + n)
+
+-- | A trace effect and a pure interpreter that collects its messages in
+-- order; the QuickCheck laws run over programs built from it.
+data Trace a = Trace String a
+  deriving (Eq, Show, Functor)
+
+traceMsg :: String -> Free Trace ()
+traceMsg message = liftF (Trace message ())
+
+runTrace :: Free Trace a -> (a, [String])
+runTrace = foldFree (\x -> (x, [])) step
+  where
+    step (Trace message (result, messages)) = (result, message : messages)
+
 freealacarteSpec :: SpecWith ()
 freealacarteSpec = do
   describe "Free a la Carte" $ do
@@ -78,6 +119,46 @@ freealacarteSpec = do
     describe "using FileSystem :+: Logger monads" $ do
       it "can read a file's contents to stdout" $ do
         exec @(FileSystem :+: Logger) $ readFileContentsToStdout "./resources/test/file-0.txt"
+    describe "using the :<: injections directly" $ do
+      it "projects a left member and rejects the right" $ do
+        let layer = inj (LeftEffect 1 ()) :: (LeftEffect :+: RightEffect) ()
+        (prj layer :: Maybe (LeftEffect ())) `shouldBe` Just (LeftEffect 1 ())
+        (prj layer :: Maybe (RightEffect ())) `shouldBe` Nothing
+      it "projects a right member and rejects the left" $ do
+        let layer = inj (RightEffect "x" ()) :: (LeftEffect :+: RightEffect) ()
+        (prj layer :: Maybe (RightEffect ())) `shouldBe` Just (RightEffect "x" ())
+        (prj layer :: Maybe (LeftEffect ())) `shouldBe` Nothing
+      it "finds a member nested in the right of a coproduct" $ do
+        let layer = inj (RightEffect "x" ()) :: (LeftEffect :+: RightEffect :+: LeftEffect) ()
+        (prj layer :: Maybe (RightEffect ())) `shouldBe` Just (RightEffect "x" ())
+    describe "folding pure programs" $ do
+      it "counts with liftF and foldFree" $ do
+        runCounter (do
+          addCounter 2
+          addCounter 3
+          readCounter) `shouldBe` (5, 5)
+      it "folds a traced program into its messages" $ do
+        snd (runTrace (do
+          traceMsg "first"
+          traceMsg "second")) `shouldBe` ["first", "second"]
+      it "foldFree Pure Impure keeps a program's behaviour" $ do
+        let program :: Free Trace ()
+            program = do
+              traceMsg "a"
+              traceMsg "b"
+        runTrace (foldFree Pure Impure program) `shouldBe` runTrace program
+    describe "laws" $ do
+      it "keeps the order of arbitrary trace messages" $ do
+        QC.quickCheck $ \(msgs :: [String]) ->
+          snd (runTrace (mapM_ traceMsg msgs)) == msgs
+      it "honours the monad right identity" $ do
+        QC.quickCheck $ \(msgs :: [String]) ->
+          let program = mapM_ traceMsg msgs
+          in runTrace (program >>= pure) == runTrace program
+      it "round-trips the left effect through inj and prj" $ do
+        QC.quickCheck $ \(n :: Int) ->
+          let layer = inj (LeftEffect n ()) :: (LeftEffect :+: RightEffect) ()
+          in (prj layer :: Maybe (LeftEffect ())) == Just (LeftEffect n ())
 
 readFileContentsToStdout :: (Logger :<: f, FileSystem :<: f) => FilePath -> Free f ()
 readFileContentsToStdout path = do
