@@ -1,4 +1,9 @@
-resolver: lts-24.3
+# free-alacarte --- Stack configuration
+#
+# SPDX-License-Identifier: MIT
+# Copyright © Josep Bigorra <jjbigorra@gmail.com>
+
+resolver: lts-24.72
 
 packages:
 - .

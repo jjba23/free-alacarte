@@ -1,6 +1,19 @@
+# build artefacts
+reports/
+*.hi
+*.o
 .stack-work/
 stack.yaml.lock
 .HTF/
 dist-newstyle/
+*.log
+
+# Nix
 .direnv/
 result
+result/
+
+# Emacs
+*~
+\#*\#
+.\#*

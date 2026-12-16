@@ -1,0 +1,32 @@
+# free-alacarte
+#
+# SPDX-License-Identifier: MIT
+# Copyright © Josep Bigorra <jjbigorra@gmail.com>
+#
+# The pipeline is a list of maak tasks and nothing else: the version check, the
+# compilation of the library and the test suite, and the suite itself, on every
+# push to trunk.  There are no steps of our own to maintain here, and the log
+# that matters is Byggsteg's.
+
+name: CI
+
+on:
+  push:
+    branches: [trunk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  byggsteg:
+    name: 🧱 Byggsteg
+    uses: jjba23/byggsteg-github/.github/workflows/byggsteg.yml@trunk
+    with:
+      tasks: maak-version-check maak-check maak-test
+      timeout-minutes: 60
+    secrets: inherit

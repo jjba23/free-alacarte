@@ -1,0 +1,2 @@
+*.hs      linguist-language=Haskell
+*.cabal   linguist-language=Cabal
