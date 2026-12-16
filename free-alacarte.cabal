@@ -1,6 +1,6 @@
 cabal-version:      3.0
 name:               free-alacarte
-version:            1.4.0.0
+version:            1.4.1.0
 synopsis:           Free monads based on intuitions from the Data types à la Carte.
 description:
     Free monads based on intuitions from the Data types à la Carte paper.
