@@ -21,7 +21,7 @@ Read further for the classical teletype and filesystem example, and much more ex
 
 Tested with GHC 9.10.3, 9.12.3 and 9.14.1.
 
-This is `free-alacarte 1.3.0.0`.  What changed, and what breaks, is in
+This is `free-alacarte 1.4.0.0`.  What changed, and what breaks, is in
 [CHANGELOG.md](https://github.com/jjba23/free-alacarte/blob/trunk/CHANGELOG.md); [VISION.md](https://github.com/jjba23/free-alacarte/blob/trunk/VISION.md) says where this is going next.
 
 ## Installation and documentation
