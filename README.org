@@ -51,7 +51,8 @@ use cases in
 [[./test/Free/AlaCarte/UseCases.hs][./test/Free/AlaCarte/UseCases.hs]]: CQRS
 commands over an in-memory repository with an audit log, and pure configuration
 interpretation with ~interpret~.  The suite also checks the monad and
-~foldFree~ laws with QuickCheck (21 examples in total).
+~foldFree~ laws with QuickCheck and the Template Haskell generator (23 examples
+in total).
 
 ** Teletype + Filesystem example
 
@@ -207,13 +208,61 @@ and the program's result is 5.  The same ~foldFree~ is what ~exec~ uses with
 ~pure' = return~ and ~impure = execAlgebra~; nothing in the fold itself needs
 ~IO~.
 
+** Generating smart constructors with Template Haskell
+
+The smart constructors in the examples above can be generated from the effect
+declarations by the ~Free.AlaCarte.TH~ module (a ~template-haskell~ helper; the
+core ~Free.AlaCarte~ module still depends only on ~base~):
+
+#+begin_src haskell
+{-# LANGUAGE TemplateHaskell #-}
+
+module EffectExample where
+
+import Free.AlaCarte
+import Free.AlaCarte.TH
+
+data Logger a = LogLine String a
+  deriving (Functor)
+
+deriveSmartConstructors ''Logger
+
+data Repository a
+  = FindRecord Int (Either String Int -> a)
+  | SaveRecord Int Int a
+  deriving (Functor)
+
+deriveSmartConstructorsFor [''Repository]
+
+data Ping a = Ping String a
+  deriving (Functor)
+
+deriveSmartConstructorsWith ("my" ++) ''Ping
+#+end_src
+
+~deriveSmartConstructors ''Logger~ generates
+
+#+begin_src haskell
+logLine :: (Logger :<: f) => String -> Free f ()
+logLine message = send (LogLine message ())
+#+end_src
+
+with the same signature and body a hand-written smart constructor would have.
+~deriveSmartConstructorsFor~ takes several effect types in one splice, and
+~deriveSmartConstructorsWith~ applies a naming function (here generating
+~myPing~) for effects whose constructors would otherwise collide.  Supported
+constructors are ordinary ~data~ or ~newtype~ constructors whose final field is
+the effect's type variable ~a~ or a continuation ~r -> a~; other shapes are
+reported as a compile-time error naming the effect type.
+
 ** Real-world example: CQRS commands and a persistence repository
 
 CQRS keeps the write side -- commands that change a model -- apart from the
 reads, and a persistence repository hides the store behind an effect.  Modelled
 as functors, the command effect, the repository effect and a logger compose
 exactly the way the teletype and filesystem did.  The complete program below
-uses the library and ~containers~, and compiles as written:
+uses the library, its Template Haskell helper and ~containers~, and compiles as
+written:
 
 #+begin_src haskell
 {-# LANGUAGE DeriveFunctor #-}
@@ -221,6 +270,7 @@ uses the library and ~containers~, and compiles as written:
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
+{-# LANGUAGE TemplateHaskell #-}
 {-# LANGUAGE TypeOperators #-}
 
 module CqrsExample where
@@ -228,6 +278,7 @@ module CqrsExample where
 import Data.IORef
 import qualified Data.Map.Strict as Map
 import Free.AlaCarte
+import Free.AlaCarte.TH
 
 -- The write model ---------------------------------------------------------
 
@@ -271,23 +322,9 @@ data Logger a = LogLine String a
 
 -- Smart constructors ------------------------------------------------------
 
-logLine :: (Logger :<: f) => String -> Free f ()
-logLine message = send (LogLine message ())
-
-findUser :: (Repository :<: f) => UserRepo -> UserId -> Free f (Either RepoError User)
-findUser repo uid = send (FindUser repo uid id)
-
-saveUser :: (Repository :<: f) => UserRepo -> User -> Free f (Either RepoError ())
-saveUser repo user = send (SaveUser repo user id)
-
-createUser :: (Command :<: f) => UserRepo -> UserId -> String -> Free f (Either RepoError User)
-createUser repo uid name = send (CreateUser repo uid name id)
-
-renameUser :: (Command :<: f) => UserRepo -> UserId -> String -> Free f (Either RepoError ())
-renameUser repo uid name = send (RenameUser repo uid name id)
-
-deactivateUser :: (Command :<: f) => UserRepo -> UserId -> Free f (Either RepoError ())
-deactivateUser repo uid = send (DeactivateUser repo uid id)
+-- Generate logLine, findUser, saveUser, createUser, renameUser and
+-- deactivateUser from the effect declarations above.
+deriveSmartConstructorsFor [''Command, ''Repository, ''Logger]
 
 -- Interpreters -------------------------------------------------------------
 
@@ -392,8 +429,9 @@ Command~ instance interprets it with a nested ~exec~.  That is the point of
 composing effects as functors -- an interpreter can use other effects without
 the application knowing, and every handler can be tested on its own by
 replacing the ~Repository~ instance or folding it with a pure interpreter.
-The smart constructors are one line each because ~send~ combines the ~:<:~
-injection with lifting one layer into the free monad.
+The smart constructors are generated from the effect declarations by
+~deriveSmartConstructorsFor~; each generated function is a one-line ~send~
+call, and you can still write one by hand when you want custom sugar.
 
 ** Performance and trade-offs
 

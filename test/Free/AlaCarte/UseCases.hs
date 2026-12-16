@@ -3,11 +3,14 @@
 -- SPDX-License-Identifier: MIT
 -- Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
+{-# LANGUAGE TemplateHaskell #-}
+
 module Free.AlaCarte.UseCases where
 
 import Data.IORef qualified as IORef
 import Data.Map.Strict qualified as Map
 import Free.AlaCarte
+import Free.AlaCarte.TH (deriveSmartConstructors, deriveSmartConstructorsFor)
 import Relude
 import Test.Hspec
 
@@ -46,20 +49,10 @@ data AuditLog a
   = LogEvent Audit String a
   deriving (Functor)
 
-findRecord :: (Repository :<: f) => Store -> Int -> Free f (Either RepoError String)
-findRecord store key = send (FindRecord store key id)
-
-saveRecord :: (Repository :<: f) => Store -> Int -> String -> Free f (Either RepoError ())
-saveRecord store key value = send (SaveRecord store key value id)
-
-createRecord :: (Command :<: f) => Handles -> Int -> String -> Free f (Either RepoError String)
-createRecord handles key value = send (CreateRecord handles key value id)
-
-renameRecord :: (Command :<: f) => Handles -> Int -> String -> Free f (Either RepoError ())
-renameRecord handles key value = send (RenameRecord handles key value id)
-
-logEvent :: (AuditLog :<: f) => Audit -> String -> Free f ()
-logEvent audit message = send (LogEvent audit message ())
+-- Smart constructors generated from the effect declarations:
+--
+--   findRecord, saveRecord, createRecord, renameRecord, logEvent
+deriveSmartConstructorsFor [''Repository, ''Command, ''AuditLog]
 
 instance Exec Repository where
   execAlgebra = \case
@@ -111,15 +104,14 @@ type App = Command :+: Repository :+: AuditLog
 -- Pure configuration: interpret a Reader-like effect into Either
 -- ---------------------------------------------------------------------------
 
-data Config a = Lookup String (Maybe String -> a)
+data Config a = LookupConfig String (Maybe String -> a)
   deriving (Functor)
 
-lookupConfig :: (Config :<: f) => String -> Free f (Maybe String)
-lookupConfig key = send (Lookup key id)
+deriveSmartConstructors ''Config
 
 configToEither :: Map String String -> Config x -> Either String x
 configToEither table = \case
-  Lookup key next ->
+  LookupConfig key next ->
     maybe
       (Left ("missing key: " ++ key))
       (Right . next . Just)

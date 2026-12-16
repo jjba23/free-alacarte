@@ -3,15 +3,18 @@
 free-alacarte describes effects as functors, composes them into one functor with
 the coproduct `:+:` from Wouter Swierstra's *Data types à la carte*, and folds a
 program written against that coproduct into an `IO` result through a small
-`Exec` class. The library is deliberately small — one module, `base` as its only
-dependency — and its future is less about offering a larger effect system than
-about making the two ideas it does offer, the coproduct and the fold, worth
-trusting and easy to teach.
+`Exec` class. The library is deliberately small — a core module that depends
+only on `base`, plus a Template Haskell helper that depends on
+`template-haskell` — and its future is less about offering a larger effect
+system than about making the two ideas it does offer, the coproduct and the
+fold, worth trusting and easy to teach.
 
 ## Where free-alacarte is today
 
-At version 1.2.0.0 the library is one module, `src/Free/AlaCarte.hs` (about six
-hundred lines including its Haddock documentation), MIT licensed, built with
+At version 1.3.0.0 the library is a core module, `src/Free/AlaCarte.hs` (about
+six hundred lines including its Haddock documentation), and a Template Haskell
+helper, `src/Free/AlaCarte/TH.hs`.  The core depends only on `base`; the helper
+on `template-haskell`, a GHC boot library.  It is MIT licensed, built with
 Cabal and Stack (`lts-24.72`) inside a Nix flake, and tested with GHC 9.10.3,
 9.12.3 and 9.14.1.
 
@@ -33,6 +36,11 @@ What exists and is tested:
   a functor into a free program and `send` does the same with the `:<:`
   injection, so a smart constructor is one line; `injectFree` remains the
   explicit form when the layer already carries a continuation.
+- **Smart constructors from Template Haskell.** `Free.AlaCarte.TH` exposes
+  `deriveSmartConstructors`, `deriveSmartConstructorsFor` and
+  `deriveSmartConstructorsWith`, which generate the `send`-based smart
+  constructors and their polymorphic signatures from ordinary effect
+  declarations whose final field is `a` or `r -> a`.
 - **One fold, `foldFree`, and a runner, `interpret`.** Every interpretation of
   a free program is a value for `Pure` and a way to turn one layer of the
   functor around a result into a result. `interpret` turns a natural
@@ -46,9 +54,10 @@ What exists and is tested:
   `FileSystem` functor and a `Logger` functor, their `Exec` instances, the smart
   constructors they need, and one program that composes both effects through
   `FileSystem :+: Logger`.  It also interprets a `Logger` program purely with
-  `interpret`, checks the monad and `foldFree` laws with QuickCheck, and
+  `interpret`, checks the monad and `foldFree` laws with QuickCheck,
   `test/Free/AlaCarte/UseCases.hs` runs a CQRS command/repository/audit flow
-  and pure configuration interpretation.
+  and pure configuration interpretation with generated smart constructors, and
+  the generator itself is checked on record and renamed constructors.
 - **A benchmark and Hackage packaging.** `benchmark/Bench.hs` (`maak bench`)
   compares direct code, `foldFree` and `exec`, and `PERFORMANCE.md` records the
   numbers and trade-offs.  `maak hackage` runs `cabal check`, `stack sdist` and
@@ -59,7 +68,11 @@ consumes an `Exec` instance and it targets `IO`; `interpret` can run a program
 in any other monad, but the library ships no effect-specific handler of its
 own. The `:+:` nest is a binary tree and `:<:` searches it; there is no
 type-level list of effects and no attempt to make the coproduct behave like an
-unordered set. The library has one dependency, `base`, and keeps it that way.
+unordered set. `Free.AlaCarte.TH` handles ordinary constructors ending in `a`
+or `r -> a`; GADTs, existential constructors and effects with more than one
+type variable are rejected with a compile-time error. The core module has one
+dependency, `base`, and keeps it that way; `template-haskell` is confined to
+the helper module.
 
 ## The vision
 
@@ -87,6 +100,13 @@ unordered set. The library has one dependency, `base`, and keeps it that way.
   opens with `GetChar`/`PutChar` and `ReadFile`/`WriteFile`; the test suite
   carries only the second pair, so the teletype has a definition in the
   documentation and no run in the tests.
+- **`deriveExec`.** The smart constructors are generated; expanding a handler
+  table into an `Exec` instance could follow, once the naming and
+  handler-signature conventions are clear.
+- **More shapes in the Template Haskell generator.** GADT and existential
+  constructors, and effects with more than one type variable, currently get a
+  compile-time error; supporting a clearly stated subset of them would be the
+  next step if real effects need it.
 - **One more base-functor combinator** would only be worth it if the coproduct
   cannot express the program on its own; anything that can be written as a
   plain functor does not need a feature here.
@@ -114,8 +134,9 @@ them pay the general cost of an explicit program tree described in
   it in their head and its type errors point at one of three declarations.
 - **The example is the documentation.** A program that runs in the test suite
   and reads as an example in the README is worth more than a second API.
-- **`base` only.** A dependency would have to buy something the fold cannot
-  express, and one page of argument for it.
+- **`base` only in the core.** A dependency there would have to buy something
+  the fold cannot express; `template-haskell` stays confined to the opt-in
+  helper.
 
 ## Closing
 

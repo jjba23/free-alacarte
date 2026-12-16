@@ -3,10 +3,13 @@
 -- SPDX-License-Identifier: MIT
 -- Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
+{-# LANGUAGE TemplateHaskell #-}
+
 module Free.AlaCarte.Test where
 
 import Data.Text qualified as T
 import Free.AlaCarte
+import Free.AlaCarte.TH (deriveSmartConstructors, deriveSmartConstructorsWith)
 import Relude
 import Test.Hspec
 import Test.QuickCheck qualified as QC
@@ -96,6 +99,32 @@ runTrace = foldFree (\x -> (x, [])) step
   where
     step (Trace message (result, messages)) = (result, message : messages)
 
+-- | A record effect used to check the Template Haskell generator on record
+-- constructors.
+data Recorded a = Recorded
+  { recordedName :: String
+  , recordedNext :: a
+  }
+  deriving (Eq, Show, Functor)
+
+deriveSmartConstructors ''Recorded
+
+runRecorded :: Free Recorded a -> ([String], a)
+runRecorded = foldFree (\x -> ([], x)) $ \layer ->
+  let (names, result) = recordedNext layer
+   in (recordedName layer : names, result)
+
+-- | A second effect to check the renaming variant of the generator.
+data Ping a = Ping String a
+  deriving (Eq, Show, Functor)
+
+deriveSmartConstructorsWith ("my" ++) ''Ping
+
+runPing :: Free Ping a -> ([String], a)
+runPing = foldFree (\x -> ([], x)) step
+  where
+    step (Ping message (messages, result)) = (message : messages, result)
+
 freealacarteSpec :: SpecWith ()
 freealacarteSpec = do
   describe "Free a la Carte" $ do
@@ -159,6 +188,15 @@ freealacarteSpec = do
         QC.quickCheck $ \(n :: Int) ->
           let layer = inj (LeftEffect n ()) :: (LeftEffect :+: RightEffect) ()
           in (prj layer :: Maybe (LeftEffect ())) == Just (LeftEffect n ())
+    describe "Template Haskell smart constructors" $ do
+      it "generates smart constructors for record constructors" $ do
+        runRecorded (do
+          recorded "one"
+          recorded "two") `shouldBe` (["one", "two"], ())
+      it "can rename the generated smart constructors" $ do
+        runPing (do
+          myPing "first"
+          myPing "second") `shouldBe` (["first", "second"], ())
 
 readFileContentsToStdout :: (Logger :<: f, FileSystem :<: f) => FilePath -> Free f ()
 readFileContentsToStdout path = do

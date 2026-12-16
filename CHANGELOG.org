@@ -6,6 +6,30 @@
 Notable changes, newest first.  Releases before 1.0.1.0 were not recorded in
 this file; the git history is the record.
 
+* 1.3.0.0 (2026-12-16)
+
+** Added
+
+- `Free.AlaCarte.TH`: Template Haskell smart-constructor generation from
+  ordinary effect declarations whose final field is `a` or `r -> a`.  The module
+  exports `deriveSmartConstructors`, `deriveSmartConstructorsFor` (several
+  effects in one splice) and `deriveSmartConstructorsWith` (custom naming); the
+  generated functions are the same `send`-based, polymorphic smart constructors
+  a person would write.  `template-haskell` (`>= 2.18 && < 2.25`) is added to
+  the library and test-suite dependencies; the core `Free.AlaCarte` module keeps
+  `base` as its only dependency.
+- The README CQRS/repository example and `test/Free/AlaCarte/UseCases.hs` now
+  generate their smart constructors with `Free.AlaCarte.TH`;
+  `test/Free/AlaCarte/Test.hs` checks the generator on record constructors and
+  renamed constructors (23 examples).
+
+** Changed
+
+- `README.org` gains a "Generating smart constructors with Template Haskell"
+  section and the CQRS example uses the generator; `VISION.md` describes the
+  helper module, its supported shapes and its limits; `PERFORMANCE.md` notes
+  that generated constructors have no run-time cost.
+
 * 1.2.0.0 (2026-12-16)
 
 ** Added

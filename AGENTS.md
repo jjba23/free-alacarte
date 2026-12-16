@@ -512,8 +512,11 @@ No exceptions without your human partner's permission.
 ## Do not reinvent the wheel
 
 - `base` first: `Data.Functor`, `Control.Monad`, `Data.Kind` and the `Prelude`
-  already hold most of what a module needs.  The library depends on `base` and
-  nothing else.
+  already hold most of what a module needs.  The core library depends on `base`
+  and nothing else; `template-haskell` is confined to `Free.AlaCarte.TH`.
+- Smart constructors for an effect whose last field is `a` or `r -> a` are
+  generated with `Free.AlaCarte.TH`; keep a hand-written one only for custom
+  sugar or an unsupported constructor shape.
 - Then this codebase: read the existing module before writing a helper, and use
   the one that is nearly right instead of adding a second one.
 - A new dependency needs a reason `base` cannot meet, a licence the project can

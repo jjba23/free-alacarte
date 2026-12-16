@@ -114,6 +114,10 @@ interpreter for that stack.
   is smaller and faster than a generic free monad.  The free monad is the price
   of sharing the interpreter machinery and composing arbitrary effect functors
   through `:+:` and `:<:`.
+- **Template Haskell has no run-time cost.**  `Free.AlaCarte.TH` splices exactly
+  the `send`-based smart constructors you would write by hand; the cost is
+  compile time and the extra `template-haskell` boot library in the helper
+  module, not run time.
 
 *Numbers are from one machine and one compiler; run `maak bench` on yours
 before making a performance decision.*
