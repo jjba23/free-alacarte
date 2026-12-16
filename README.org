@@ -1,4 +1,4 @@
-#+title: Free ?? la Carte
+#+title: Free a la Carte
 #+subtitle: Free monads based on intuitions from the Data types ?? la Carte paper
 #+author: Josep Bigorra
 #+email: jjbigorra@gmail.com
@@ -9,13 +9,13 @@
 
 [[./badges/haskell-ghc910.svg]] [[./badges/nix-flake.svg]] [[./badges/maak.svg]] [[./badges/license-mit.svg]] [[https://github.com/jjba23/free-alacarte/actions/workflows/ci.yml/badge.svg][CI]]
 
-#+attr_html: :width 640 :alt Free ?? la Carte banner
-[[./resources/img/free-1.webp]]
 
 #+begin_quote
 *Combine functors and make embedded DSLs in Haskell.*
 
-Free monads based on intuitions from the [[https://webspace.science.uu.nl/~swier004/publications/2008-jfp.pdf][Data types ?? la Carte paper]] by Wouter Swierstra.
+/A more algebraic approach to abstraction of effects and dependency injection/
+
+Free monads based on intuitions from the [[https://webspace.science.uu.nl/~swier004/publications/2008-jfp.pdf][Data types a la Carte paper]] by Wouter Swierstra.
 #+end_quote
 
 Read further for the classical teletype and filesystem example, and much more explanation.
@@ -24,9 +24,9 @@ Read further for the classical teletype and filesystem example, and much more ex
 - *Who it is for* :: Haskell programmers writing embedded DSLs and small effect systems who want the ?? la carte idea in a single module they can read in an afternoon.
 - *Why you will like it* :: one module, `base` as its only dependency, and a test suite that doubles as a runnable example of composing `FileSystem` and `Logger` effects.
 
-This is =free-alacarte 1.1.0.0=.  What changed, and what breaks, is in
-[[file:CHANGELOG.org][CHANGELOG.org]]; [[file:VISION.md][VISION.md]] says where this is
-going next.
+#+begin_quote
+Tested with GHC 9.10.3, 9.12.3 and 9.14.1.
+#+end_quote
 
 This project uses [[https://github.com/jjba23/maak][Maak]] as its automation system.  Three tasks matter:
 ~maak build~ compiles the library, ~maak check~ compiles the library and the
@@ -36,9 +36,7 @@ test suite without running it, and ~maak test~ builds and runs the suite.
 ~maak.scm~, and ~maak version-check~ fails when the files that name the version
 disagree.
 
-Tested with GHC 9.10.3, 9.12.3 and 9.14.1.
-
-If you like my work, please support me by [[https://bmc.link/jjbigorra][buying me a cup of coffee ???]] so I can continue with a lot of motivation.
+If you like my work, please support me by [[https://bmc.link/jjbigorra][buying me a cup of coffee ]] so I can continue with a lot of motivation.
 
 ** Free a la Carte tests
 The tests for Free a la Carte are a great place to learn the basics and take inspiration.
