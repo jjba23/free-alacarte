@@ -1,10 +1,10 @@
 #+title: Free a la Carte
-#+subtitle: Free monads based on intuitions from the Data types à la Carte paper
+#+subtitle: Free monads based on intuitions from the Data types ?? la Carte paper
 #+author: Josep Bigorra
 #+email: jjbigorra@gmail.com
 #+language: en
 #+options: toc:nil num:nil
-#+description: Free monads built from the Data types à la Carte coproduct: compose effect functors into one embedded DSL in Haskell.
+#+description: Free monads built from the Data types ?? la Carte coproduct: compose effect functors into one embedded DSL in Haskell.
 #+keywords: haskell, free monad, data types a la carte, extensible effects, edsl, haskell library
 
 [[./badges/haskell-ghc910.svg]] [[./badges/nix-flake.svg]] [[./badges/maak.svg]] [[./badges/license-mit.svg]] [[https://github.com/jjba23/free-alacarte/actions/workflows/ci.yml/badge.svg][CI]]
@@ -21,14 +21,14 @@ Free monads based on intuitions from the [[https://webspace.science.uu.nl/~swier
 Read further for the classical teletype and filesystem example, and much more explanation.
 
 - *What it is* :: a small Haskell library that turns effect functors into one coproduct and runs the free monad built on it.
-- *Who it is for* :: Haskell programmers writing embedded DSLs and small effect systems who want the à la carte idea in a single module they can read in an afternoon.
+- *Who it is for* :: Haskell programmers writing embedded DSLs and small effect systems who want the ?? la carte idea in a single module they can read in an afternoon.
 - *Why you will like it* :: one module, `base` as its only dependency, and a test suite that doubles as a runnable example of composing `FileSystem` and `Logger` effects.
 
 #+begin_quote
 Tested with GHC 9.10.3, 9.12.3 and 9.14.1.
 #+end_quote
 
-This is =free-alacarte 1.1.0.0=.  What changed, and what breaks, is in
+This is =free-alacarte 1.2.0.0=.  What changed, and what breaks, is in
 [[file:CHANGELOG.org][CHANGELOG.org]]; [[file:VISION.md][VISION.md]] says where this is
 going next.
 
@@ -418,7 +418,7 @@ are in [[file:PERFORMANCE.md][PERFORMANCE.md]].
 
 * More on the topic
 
-I can only extremely recommend the following resources to gain more understanding about the ideas and intuitions behind this library, and behind Data types à la Carte.
+I can only extremely recommend the following resources to gain more understanding about the ideas and intuitions behind this library, and behind Data types ?? la Carte.
 
 - Original paper, by Wouter Swierstra: https://webspace.science.uu.nl/~swier004/publications/2008-jfp.pdf
 - Powerpoint explanation, by Wouter Swierstra: https://webspace.science.uu.nl/~swier004/talks/2018-fp-ams.pdf
