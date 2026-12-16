@@ -3,13 +3,22 @@
 -- SPDX-License-Identifier: MIT
 -- Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
+{-# LANGUAGE ExistentialQuantification #-}
+{-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE GADTs #-}
 {-# LANGUAGE TemplateHaskell #-}
 
 module Free.AlaCarte.Test where
 
+import Data.IORef qualified as IORef
+import Data.Map.Strict qualified as Map
 import Data.Text qualified as T
 import Free.AlaCarte
-import Free.AlaCarte.TH (deriveSmartConstructors, deriveSmartConstructorsWith)
+import Free.AlaCarte.TH
+  ( deriveExec
+  , deriveSmartConstructors
+  , deriveSmartConstructorsWith
+  )
 import Relude
 import Test.Hspec
 import Test.QuickCheck qualified as QC
@@ -125,6 +134,120 @@ runPing = foldFree (\x -> ([], x)) step
   where
     step (Ping message (messages, result)) = (message : messages, result)
 
+-- | A multi-parameter effect: the last type variable is the result and
+-- @store@ is an effect parameter.  The generated smart constructors quantify
+-- both the parameter and the effect stack.
+data KV store a
+  = LookupKV store String (Maybe String -> a)
+  | StoreKV store String String a
+  deriving (Functor)
+
+deriveSmartConstructors ''KV
+
+type KVHandle = IORef.IORef (Map.Map String String)
+
+handleLookupKV :: KVHandle -> String -> (Maybe String -> IO r) -> IO r
+handleLookupKV ref key next = do
+  table <- IORef.readIORef ref
+  next (Map.lookup key table)
+
+handleStoreKV :: KVHandle -> String -> String -> IO r -> IO r
+handleStoreKV ref key value next = do
+  IORef.modifyIORef' ref (Map.insert key value)
+  next
+
+deriveExec
+  [t| KV KVHandle |]
+  [ ('LookupKV, 'handleLookupKV)
+  , ('StoreKV, 'handleStoreKV)
+  ]
+
+-- | A GADT-declared effect with continuation fields and an existential
+-- constructor carrying a constraint.
+data Gadget a where
+  GadgetAsk :: IORef.IORef Int -> (Int -> a) -> Gadget a
+  GadgetAdd :: IORef.IORef Int -> Int -> a -> Gadget a
+  GadgetShow :: (Show x) => x -> (String -> a) -> Gadget a
+
+instance Functor Gadget where
+  fmap f (GadgetAsk ref next) = GadgetAsk ref (f . next)
+  fmap f (GadgetAdd ref n next) = GadgetAdd ref n (f next)
+  fmap f (GadgetShow value next) = GadgetShow value (f . next)
+
+deriveSmartConstructors ''Gadget
+
+handleGadgetAsk :: IORef.IORef Int -> (Int -> IO r) -> IO r
+handleGadgetAsk ref next = IORef.readIORef ref >>= next
+
+handleGadgetAdd :: IORef.IORef Int -> Int -> IO r -> IO r
+handleGadgetAdd ref n next = IORef.modifyIORef' ref (+ n) >> next
+
+handleGadgetShow :: (Show x) => x -> (String -> IO r) -> IO r
+handleGadgetShow value next = next (show value)
+
+deriveExec
+  [t| Gadget |]
+  [ ('GadgetAsk, 'handleGadgetAsk)
+  , ('GadgetAdd, 'handleGadgetAdd)
+  , ('GadgetShow, 'handleGadgetShow)
+  ]
+
+-- | A multi-parameter GADT effect, combining a parameter and a GADT result.
+data MultiGadget store a where
+  MultiRead :: store -> (Int -> a) -> MultiGadget store a
+  MultiWrite :: store -> Int -> a -> MultiGadget store a
+
+instance Functor (MultiGadget store) where
+  fmap f (MultiRead store next) = MultiRead store (f . next)
+  fmap f (MultiWrite store n next) = MultiWrite store n (f next)
+
+deriveSmartConstructors ''MultiGadget
+
+handleMultiRead :: IORef.IORef Int -> (Int -> IO r) -> IO r
+handleMultiRead ref next = IORef.readIORef ref >>= next
+
+handleMultiWrite :: IORef.IORef Int -> Int -> IO r -> IO r
+handleMultiWrite ref n next = IORef.writeIORef ref n >> next
+
+deriveExec
+  [t| MultiGadget (IORef.IORef Int) |]
+  [ ('MultiRead, 'handleMultiRead)
+  , ('MultiWrite, 'handleMultiWrite)
+  ]
+
+-- | A regular ADT with an existential constructor and a plain constructor.
+data Existential a
+  = forall x. (Show x) => ExistentialShow x (String -> a)
+  | ExistentialPlain String a
+
+instance Functor Existential where
+  fmap f (ExistentialShow value next) = ExistentialShow value (f . next)
+  fmap f (ExistentialPlain message next) = ExistentialPlain message (f next)
+
+deriveSmartConstructors ''Existential
+
+handleExistentialShow :: (Show x) => x -> (String -> IO r) -> IO r
+handleExistentialShow value next = next (show value)
+
+handleExistentialPlain :: String -> IO r -> IO r
+handleExistentialPlain _message next = next
+
+deriveExec
+  [t| Existential |]
+  [ ('ExistentialShow, 'handleExistentialShow)
+  , ('ExistentialPlain, 'handleExistentialPlain)
+  ]
+
+-- | A multi-parameter newtype whose only field is the continuation.
+newtype ReaderEff store a = ReaderEff (store -> a)
+  deriving (Functor)
+
+deriveSmartConstructors ''ReaderEff
+
+runReaderEff :: Free (ReaderEff Int) a -> Int -> Maybe a
+runReaderEff program environment =
+  interpret (\(ReaderEff next) -> Just (next environment)) program
+
 freealacarteSpec :: SpecWith ()
 freealacarteSpec = do
   describe "Free a la Carte" $ do
@@ -197,6 +320,40 @@ freealacarteSpec = do
         runPing (do
           myPing "first"
           myPing "second") `shouldBe` (["first", "second"], ())
+      it "handles a multi-parameter effect and a concrete Exec instance" $ do
+        tableRef <- IORef.newIORef Map.empty :: IO KVHandle
+        found <- exec @(KV KVHandle) $ do
+          storeKV tableRef "greeting" "hello"
+          lookupKV tableRef "greeting"
+        missing <- exec @(KV KVHandle) $ lookupKV tableRef "missing"
+        found `shouldBe` Just "hello"
+        missing `shouldBe` Nothing
+      it "handles GADT constructors and existentials" $ do
+        counter <- IORef.newIORef 10
+        (total, shown) <- exec @Gadget $ do
+          gadgetAdd counter 5
+          current <- gadgetAsk counter
+          shown <- gadgetShow (current :: Int)
+          pure (current, shown)
+        total `shouldBe` 15
+        shown `shouldBe` "15"
+      it "handles existential constructors in a regular ADT" $ do
+        result <- exec @Existential $ do
+          firstValue <- existentialShow (42 :: Int)
+          existentialPlain "ignored"
+          secondValue <- existentialShow True
+          pure (firstValue, secondValue)
+        result `shouldBe` ("42", "True")
+      it "handles a multi-parameter GADT and its generated Exec instance" $ do
+        ref <- IORef.newIORef 0 :: IO (IORef.IORef Int)
+        result <- exec @(MultiGadget (IORef.IORef Int)) $ do
+          multiWrite ref 3
+          multiRead ref
+        result `shouldBe` 3
+      it "handles a multi-parameter newtype continuation" $ do
+        let program :: Free (ReaderEff Int) Int
+            program = readerEff
+        runReaderEff program 7 `shouldBe` Just 7
 
 readFileContentsToStdout :: (Logger :<: f, FileSystem :<: f) => FilePath -> Free f ()
 readFileContentsToStdout path = do

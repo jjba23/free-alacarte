@@ -3,6 +3,42 @@
 Notable changes, newest first.  Releases before 1.0.1.0 were not recorded in
 this file; the git history is the record.
 
+## 1.5.0.0 (2026-12-16)
+
+### Added
+
+- `Free.AlaCarte.TH` now supports multi-parameter effects (the last type
+  variable is the result and preceding variables are effect parameters),
+  GADT constructors (`GadtC`/`RecGadtC`) whose result is the effect type
+  applied to its type variables, existential constructors (`ForallC`) with
+  their constraints, and record GADT constructors.  Generated smart
+  constructors quantify the parameters, existential variables and constraints
+  and remain `send`-based and polymorphic over the effect stack.
+- `Free.AlaCarte.TH.deriveExec :: Q Type -> [(Name, Name)] -> Q [Dec]`:
+  generates an `Exec` instance from an effect type and an explicit table
+  mapping every constructor to its handler.  The type quote can apply concrete
+  parameters (for example `[t| KV KVHandle |]`), handlers receive the
+  constructor fields (including the `IO r` or `r -> IO r` continuation),
+  missing/unknown/duplicate constructors fail at compile time, and GADT and
+  existential handlers get the existential constraints in scope.
+- The package has a `th` Cabal flag (default `True`, manual) that builds the
+  optional `Free.AlaCarte.TH` module and its `template-haskell` dependency;
+  turning it off builds only `Free.AlaCarte` with `base`.  The test suite is
+  marked unbuildable when the flag is off.
+
+### Changed
+
+- The test suite covers a multi-parameter effect with a concrete generated
+  `Exec` instance, a GADT effect with an existential constructor, a regular
+  ADT with an existential constructor, a multi-parameter GADT with a
+  generated `Exec` instance, and a multi-parameter newtype continuation
+  (28 examples, all passing).
+- `README.md` and the `Free.AlaCarte.TH`/`Free.AlaCarte` Haddock explain the
+  expanded supported shapes, `deriveExec` and its handler signatures, the
+  `th` flag, and the trade-offs of generated versus hand-written code.
+  `VISION.md` and `PERFORMANCE.md` are updated accordingly; issues #1 and #2
+  are implemented.
+
 ## 1.4.1.0 (2026-12-16)
 
 ### Changed

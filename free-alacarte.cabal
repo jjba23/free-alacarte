@@ -9,12 +9,15 @@ description:
     The library provides the coproduct of functors, the :<: subtyping
     relation, the free monad, its fold, a monad-polymorphic runner and a
     small IO interpreter, plus an optional Template Haskell helper
-    (Free.AlaCarte.TH) that generates smart constructors for effect
-    declarations.  The README has runnable examples for the classical
-    teletype/filesystem stack, CQRS commands over a persistence
-    repository, pure interpretation with foldFree/interpret and the
-    Template Haskell generator, and explains what the generator produces,
-    how it works and its trade-offs and limits.
+    (Free.AlaCarte.TH) that generates smart constructors and Exec
+    instances for effect declarations, including GADT, existential and
+    multi-parameter effects.  The th flag (enabled by default) controls
+    the helper; turn it off to build without the helper or its
+    template-haskell dependency.  The README has runnable examples for
+    the classical teletype/filesystem stack, CQRS commands over a
+    persistence repository, pure interpretation with foldFree/interpret
+    and the Template Haskell generators, and explains what they produce,
+    how they work and their trade-offs and limits.
 homepage:           https://github.com/jjba23/free-alacarte
 bug-reports:        https://github.com/jjba23/free-alacarte/issues
 author:             Josep Bigorra
@@ -38,6 +41,11 @@ source-repository head
     type:     git
     location: https://github.com/jjba23/free-alacarte
 
+flag th
+    description: Build the optional Free.AlaCarte.TH module and its Template Haskell helpers.
+    default:     True
+    manual:      True
+
 common warnings
     ghc-options:
         -Wall
@@ -52,12 +60,15 @@ library
     import:             warnings
     exposed-modules:
         Free.AlaCarte
-        Free.AlaCarte.TH
     hs-source-dirs:     src
     build-depends:
         base >= 4.16 && < 5
-      , template-haskell >= 2.18 && < 2.25
     default-language:   GHC2021
+    if flag(th)
+        exposed-modules:
+            Free.AlaCarte.TH
+        build-depends:
+            template-haskell >= 2.18 && < 2.25
 
 test-suite free-alacarte-spec
     import:             warnings
@@ -82,9 +93,13 @@ test-suite free-alacarte-spec
       , hspec >= 2.10 && < 3
       , QuickCheck >= 2.14 && < 3
       , relude >= 1.2 && < 1.3
-      , template-haskell >= 2.18 && < 2.25
       , text >= 2.0 && < 3
     default-language:   GHC2021
+    if flag(th)
+        build-depends:
+            template-haskell >= 2.18 && < 2.25
+    else
+        buildable: False
 
 benchmark free-alacarte-bench
     import:             warnings

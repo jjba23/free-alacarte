@@ -94,14 +94,15 @@
 -- readFile path = send (ReadFile path id)
 -- @
 --
--- == Generating smart constructors
+-- == Generating smart constructors and 'Exec' instances
 --
 -- Each smart constructor is one 'send' call and can be written by hand.  When
 -- an effect has many constructors, the optional "Free.AlaCarte.TH" module
 -- generates the smart constructors and their polymorphic signatures from an
--- ordinary effect declaration with Template Haskell, so the boilerplate does
--- not have to be repeated.  The helper is a separate module so this core
--- module keeps @base@ as its only dependency.
+-- effect declaration with Template Haskell, and can also generate the 'Exec'
+-- instance from a table of handler functions.  The helper is a separate module
+-- so this core module keeps @base@ as its only dependency; the package's
+-- @th@ flag (on by default) can be turned off to omit the helper entirely.
 --
 -- == Folding and interpreting
 --
@@ -560,7 +561,9 @@ instance (Exec f, Exec g) => Exec (f :+: g) where
 -- @
 --
 -- With one instance per effect and the supplied 'Exec' instance for ':+:',
--- a stack of effects is interpreted by 'exec' without further plumbing.
+-- a stack of effects is interpreted by 'exec' without further plumbing.  The
+-- instance can be written by hand, or generated from a table of handlers with
+-- the optional "Free.AlaCarte.TH" module.
 type Exec :: (Type -> Type) -> Constraint
 class (Functor f) => Exec f where
   -- | Perform one layer of the effect, whose continuation is already an

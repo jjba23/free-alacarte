@@ -115,39 +115,46 @@ interpreter for that stack.
   of sharing the interpreter machinery and composing arbitrary effect functors
   through `:+:` and `:<:`.
 - **Template Haskell has no run-time cost.**  `Free.AlaCarte.TH` splices exactly
-  the `send`-based smart constructors you would write by hand; the cost is
-  compile time and the extra `template-haskell` boot library in the helper
-  module, not run time.
+  the `send`-based smart constructors and the `case`-dispatch `execAlgebra`
+  you would write by hand; the cost is compile time and the extra
+  `template-haskell` boot library in the helper module, not run time.
 
 ## Template Haskell trade-offs
 
 `Free.AlaCarte.TH` does not add an interpreter or a dispatch step: a generated
-smart constructor is a single `send` call, alpha-equivalent to the function a
-person writes by hand.  The numbers in the table above therefore apply equally
-to generated and hand-written smart constructors; choosing the generator does
-not change the speed or allocation of a program.
+smart constructor is a single `send` call, and a generated `execAlgebra` is the
+same constructor `case` a hand-written `Exec` instance uses, with each branch
+calling the handler from the `deriveExec` table.  Both are alpha-equivalent to
+hand-written code.  The numbers in the table above therefore apply equally to
+generated and hand-written smart constructors and `Exec` instances; choosing
+the generators does not change the speed or allocation of a program.
 
 The costs are paid while compiling instead:
 
 - **Compile time.**  Each splice calls `reify` on the effect declaration, walks
-  its constructors and builds `SigD`/`FunD` declarations.  The work is small
-  per effect type but it happens on every build of the module containing the
-  splice; `-ddump-splices` makes the generated code visible when a mistake
-  needs debugging.
+  its constructors and builds `SigD`/`FunD` declarations (or an `InstanceD`
+  and its `case` matches for `deriveExec`).  The work is small per effect type
+  but it happens on every build of the module containing the splice;
+  `-ddump-splices` makes the generated code visible when a mistake needs
+  debugging.
 - **A build dependency.**  `Free.AlaCarte.TH` imports `template-haskell`, a GHC
-  boot library, so the package declares it as a dependency (bounded to the
-  supported GHC releases).  The core `Free.AlaCarte` module still depends only
-  on `base`; modules that never import the helper run no splices, though Cabal
-  still builds the exposed helper module as part of the package.
-- **Less explicit source.**  Generated functions do not appear in the source
-  file and carry no Haddock comment of their own.  Their errors point at the
-  splice site, and the supported constructor shapes are deliberately limited
-  (see the README and the Haddock for the exact shapes and limits).
+  boot library, so the package declares it as a dependency under the `th` flag
+  (enabled by default, bounded to the supported GHC releases).  The core
+  `Free.AlaCarte` module still depends only on `base`; modules that never
+  import the helper run no splices, and disabling `th` removes the helper
+  module and the `template-haskell` dependency entirely.
+- **Less explicit source.**  Generated functions and instances do not appear
+  in the source file and generated bindings carry no Haddock comment of their
+  own.  Their errors point at the splice site, and the supported declaration
+  shapes are deliberately limited (see the README and the Haddock for the
+  exact shapes and limits).
 
 If a smart constructor needs validation, a different continuation or custom
-sugar, write it by hand with `send` or `injectFree`; the generated version is
-the plain, fastest case.  The README has the full explanation of what the
-generator produces, how it works and its limits.
+sugar, write it by hand with `send` or `injectFree`; if an `Exec` instance
+needs a class constraint on an effect parameter or non-standard dispatch, write
+the instance by hand.  The generated versions are the plain, fastest case.  The
+README has the full explanation of what the generators produce, how they work
+and their limits.
 
 *Numbers are from one machine and one compiler; run `maak bench` on yours
 before making a performance decision.*

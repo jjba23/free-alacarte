@@ -4,17 +4,18 @@ free-alacarte describes effects as functors, composes them into one functor with
 the coproduct `:+:` from Wouter Swierstra's *Data types à la carte*, and folds a
 program written against that coproduct into an `IO` result through a small
 `Exec` class. The library is deliberately small — a core module that depends
-only on `base`, plus a Template Haskell helper that depends on
+only on `base`, plus an optional Template Haskell helper that depends on
 `template-haskell` — and its future is less about offering a larger effect
 system than about making the two ideas it does offer, the coproduct and the
 fold, worth trusting and easy to teach.
 
 ## Where free-alacarte is today
 
-At version 1.4.1.0 the library is a core module, `src/Free/AlaCarte.hs` (about
-six hundred lines including its Haddock documentation), and a Template Haskell
-helper, `src/Free/AlaCarte/TH.hs`.  The core depends only on `base`; the helper
-on `template-haskell`, a GHC boot library.  It is MIT licensed, built with
+At version 1.5.0.0 the library is a core module, `src/Free/AlaCarte.hs` (about
+six hundred lines including its Haddock documentation), and an optional
+Template Haskell helper, `src/Free/AlaCarte/TH.hs`.  The core depends only on
+`base`; the helper on `template-haskell`, a GHC boot library, and the package's
+`th` flag (on by default) can disable the helper and that dependency entirely.  It is MIT licensed, built with
 Cabal and Stack (`lts-24.72`) inside a Nix flake, and tested with GHC 9.10.3,
 9.12.3 and 9.14.1.
 
@@ -36,13 +37,18 @@ What exists and is tested:
   a functor into a free program and `send` does the same with the `:<:`
   injection, so a smart constructor is one line; `injectFree` remains the
   explicit form when the layer already carries a continuation.
-- **Smart constructors from Template Haskell.** `Free.AlaCarte.TH` exposes
-  `deriveSmartConstructors`, `deriveSmartConstructorsFor` and
-  `deriveSmartConstructorsWith`, which generate the `send`-based smart
-  constructors and their polymorphic signatures from ordinary effect
-  declarations whose final field is `a` or `r -> a`.  The README and the
-  Haddock explain what the generator emits, how `reify` drives it, which
-  declaration shapes are accepted, and its trade-offs and limits.
+- **Smart constructors and `Exec` instances from Template Haskell.**
+  `Free.AlaCarte.TH` exposes `deriveSmartConstructors`,
+  `deriveSmartConstructorsFor`, `deriveSmartConstructorsWith` and `deriveExec`.
+  The smart-constructor generators handle ordinary, record and GADT
+  constructors, existential constructors with their constraints, and
+  multi-parameter effects (the last type variable is the result and earlier
+  ones are effect parameters); the generated functions are the same
+  `send`-based functions a person writes, polymorphic over the effect stack.
+  `deriveExec` generates an `Exec` instance from an explicit table mapping
+  each constructor to its handler.  The README and the Haddock explain what
+  the generators emit, how `reify` drives them, which declaration shapes are
+  accepted, and their trade-offs and limits.
 - **One fold, `foldFree`, and a runner, `interpret`.** Every interpretation of
   a free program is a value for `Pure` and a way to turn one layer of the
   functor around a result into a result. `interpret` turns a natural
@@ -59,7 +65,9 @@ What exists and is tested:
   `interpret`, checks the monad and `foldFree` laws with QuickCheck,
   `test/Free/AlaCarte/UseCases.hs` runs a CQRS command/repository/audit flow
   and pure configuration interpretation with generated smart constructors, and
-  the generator itself is checked on record and renamed constructors.
+  the generators themselves are checked on record, renamed, multi-parameter,
+  GADT and existential constructors and on generated `Exec` instances
+  (28 examples).
 - **A benchmark and Hackage packaging.** `benchmark/Bench.hs` (`maak bench`)
   compares direct code, `foldFree` and `exec`, and `PERFORMANCE.md` records the
   numbers and trade-offs.  `maak hackage` runs `cabal check`, `cabal sdist` and
@@ -70,11 +78,16 @@ consumes an `Exec` instance and it targets `IO`; `interpret` can run a program
 in any other monad, but the library ships no effect-specific handler of its
 own. The `:+:` nest is a binary tree and `:<:` searches it; there is no
 type-level list of effects and no attempt to make the coproduct behave like an
-unordered set. `Free.AlaCarte.TH` handles ordinary constructors ending in `a`
-or `r -> a`; GADTs, existential constructors and effects with more than one
-type variable are rejected with a compile-time error. The core module has one
-dependency, `base`, and keeps it that way; `template-haskell` is confined to
-the helper module.
+unordered set. `Free.AlaCarte.TH` handles ordinary, record and GADT
+constructors, existential constructors with constraints, and multi-parameter
+effects, but only when the constructor returns the effect type applied to type
+variables; indexed GADT results such as `Effect Int` and infix constructors
+are rejected with a compile-time error. Its generated `Exec` instances have no
+context: a handler table works when handlers are polymorphic in effect
+parameters or the type quote applies them concretely, and an instance whose
+handlers need a class constraint on a parameter is written by hand. The core
+module has one dependency, `base`, and keeps it that way; `template-haskell`
+is confined to the helper module and can be omitted with the `th` flag.
 
 ## The vision
 
@@ -104,15 +117,6 @@ the helper module.
   carries only the second pair, so the teletype has a definition in the
   documentation and no run in the tests.  Tracked in
   [#3](https://github.com/jjba23/free-alacarte/issues/3).
-- **`deriveExec`.** The smart constructors are generated; expanding a handler
-  table into an `Exec` instance could follow, once the naming and
-  handler-signature conventions are clear.  Tracked in
-  [#2](https://github.com/jjba23/free-alacarte/issues/2).
-- **More shapes in the Template Haskell generator.** GADT and existential
-  constructors, and effects with more than one type variable, currently get a
-  compile-time error; supporting a clearly stated subset of them would be the
-  next step if real effects need it.  Tracked in
-  [#1](https://github.com/jjba23/free-alacarte/issues/1).
 - **One more base-functor combinator** would only be worth it if the coproduct
   cannot express the program on its own; anything that can be written as a
   plain functor does not need a feature here.

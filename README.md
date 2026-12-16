@@ -15,9 +15,9 @@
 
 Read further for the classical teletype and filesystem example, and much more explanation.
 
-- **What it is:** a small Haskell library that turns effect functors into one coproduct, runs the free monad built on it, and can generate the effect smart constructors with Template Haskell.
+- **What it is:** a small Haskell library that turns effect functors into one coproduct, runs the free monad built on it, and can generate the effect smart constructors and `Exec` instances with Template Haskell.
 - **Who it is for:** Haskell programmers writing embedded DSLs and small effect systems who want the à la carte idea in a core module they can read in an afternoon.
-- **Why you will like it:** the core module depends only on `base`, with an optional `template-haskell` helper; the test suite doubles as a runnable example of composing `FileSystem` and `Logger` effects, a CQRS repository stack and a pure configuration interpreter.
+- **Why you will like it:** the core module depends only on `base`, with an optional `template-haskell` helper that can be disabled with the `th` Cabal flag; the test suite doubles as a runnable example of composing `FileSystem` and `Logger` effects, a CQRS repository stack, a pure configuration interpreter and the generated smart constructors and `Exec` instances.
 
 Tested with GHC 9.10.3, 9.12.3 and 9.14.1.
 
@@ -38,6 +38,15 @@ or install it from Hackage:
 
 ```bash
 cabal install free-alacarte
+```
+
+The Template Haskell helper is enabled by default.  To build only the core
+`Free.AlaCarte` module and drop the `template-haskell` dependency, disable the
+`th` flag:
+
+```bash
+cabal build -f -th free-alacarte
+stack build --flag free-alacarte:-th
 ```
 
 - [Hackage package](https://hackage.haskell.org/package/free-alacarte)
@@ -66,8 +75,9 @@ use cases in
 [test/Free/AlaCarte/UseCases.hs](https://github.com/jjba23/free-alacarte/blob/trunk/test/Free/AlaCarte/UseCases.hs): CQRS
 commands over an in-memory repository with an audit log, and pure configuration
 interpretation with `interpret`.  The suite also checks the monad and
-`foldFree` laws with QuickCheck and the Template Haskell generator (23 examples
-in total).
+`foldFree` laws with QuickCheck and the Template Haskell generators for
+multi-parameter, GADT and existential effects and `deriveExec` (28 examples in
+total).
 
 ## Teletype + Filesystem example
 
@@ -221,11 +231,12 @@ and the program's result is 5.  The same `foldFree` is what `exec` uses with
 `pure' = return` and `impure = execAlgebra`; nothing in the fold itself needs
 `IO`.
 
-## Generating smart constructors with Template Haskell
+## Generating smart constructors and Exec instances with Template Haskell
 
 A smart constructor for an effect functor is mechanical: its signature carries
-the `:<:` constraint and its body is one `send` call.  `Free.AlaCarte.TH`
-writes those functions from the effect declaration for you:
+the `:<:` constraint and its body is one `send` call.  An `Exec` instance is
+also mostly mechanical: one `case` branch per constructor that delegates to a
+handler.  `Free.AlaCarte.TH` writes both from the effect declaration for you:
 
 ```haskell
 {-# LANGUAGE TemplateHaskell #-}
@@ -253,10 +264,16 @@ data Ping a = Ping String a
 deriveSmartConstructorsWith ("my" ++) ''Ping
 ```
 
-The helper is optional: the core `Free.AlaCarte` module still depends only on
-`base`, while `Free.AlaCarte.TH` uses `template-haskell`, a GHC boot library.
+The helper is optional.  The core `Free.AlaCarte` module depends only on
+`base`; `Free.AlaCarte.TH` uses `template-haskell`, a GHC boot library, and is
+built with the package's `th` flag (enabled by default).  Turning the flag off
+builds only `Free.AlaCarte` and drops the `template-haskell` dependency (see
+[Installation and documentation](#installation-and-documentation)).  You can
+also always write a smart constructor or an `Exec` instance by hand: the
+generated code is exactly what you would write, and the rest of this README
+shows the hand-written style as well.
 
-### What it generates
+### What `deriveSmartConstructors` generates
 
 For the declaration above the splice adds declarations equivalent to these:
 
@@ -279,6 +296,8 @@ as if the functions had been written by hand with `send`: they work in
 `Free Effect`, in `Effect :+: Other` and at any depth of a `:+:` nest.  The
 type variable `f` is quantified as a specified variable, so with
 `TypeApplications` you can pin the stack at a call site (`logLine @App "hi"`).
+For a multi-parameter effect `Effect p a`, the effect parameters are
+quantified after `f`, so `lookupKV @f @store` can also be pinned when needed.
 
 The rules that turn a declaration into functions are:
 
@@ -292,81 +311,210 @@ The rules that turn a declaration into functions are:
   Use it when two effects in one module have constructors with the same name
   and the generated functions would collide.
 
-The last field of a constructor decides the shape of the generated function:
+### Supported declaration shapes
 
-| constructor field | generated function |
+The effect declaration may have one or more type variables; for a
+multi-parameter effect the **last** type variable is the effect result and the
+preceding variables are effect parameters.  The generated signature quantifies
+the parameters and constrains `Effect p :<: f`:
+
+| declaration | generated constructor |
 | --- | --- |
-| `LogLine String a` (final field is the effect variable `a`) | `logLine :: (Logger :<: f) => String -> Free f ()`, body `send (LogLine message ())` |
+| `LogLine String a` (final field is the result variable `a`) | `logLine :: (Logger :<: f) => String -> Free f ()`, body `send (LogLine message ())` |
 | `FindRecord Int (Either String Int -> a)` (final field is `r -> a`) | `findRecord :: (Repository :<: f) => Int -> Free f (Either String Int)`, body `send (FindRecord key id)` |
+| `data KV store a = LookupKV store String (Maybe String -> a)` | `lookupKV :: (KV store :<: f) => store -> String -> Free f (Maybe String)` |
 | a record constructor whose final field is `a` or `r -> a` | fields before the final one become arguments, in declaration order; the final field becomes `()` or `id` |
+| a GADT constructor `GadgetAsk :: IORef Int -> (Int -> a) -> Gadget a` | `gadgetAsk :: (Gadget :<: f) => IORef Int -> Free f Int` |
+| an existential constructor `forall x. Show x => ExistentialShow x (String -> a)` | `existentialShow :: forall f x. (Existential :<: f, Show x) => x -> Free f String` |
+
+GADT declarations are supported when each constructor returns the effect type
+applied to its type variables (`Effect a`, or `Effect p a` for a
+multi-parameter effect).  Existential type variables and their constraints
+from `ForallC` are added to the generated signature; the generated function
+takes those variables as arguments, so the caller chooses them and GHC checks
+the constraints just as it would if you wrote the function by hand.
+
+The final field of a smart-constructor constructor decides the shape of the
+generated function: `a` becomes `()`, and `r -> a` becomes `id` (and the
+operation's result is `r`).
+
+### Generating `Exec` instances with `deriveExec`
+
+`deriveExec` splices an `Exec` instance from the effect declaration and an
+explicit table mapping each constructor to its handler function.  The first
+argument is the effect functor type quoted as a type (the type constructor for
+a single-parameter effect, or the constructor applied to its concrete
+parameters for a multi-parameter effect):
+
+```haskell
+{-# LANGUAGE TemplateHaskell #-}
+
+module ExecExample where
+
+import Free.AlaCarte
+import Free.AlaCarte.TH
+
+data Logger a = LogLine String a
+  deriving (Functor)
+
+handleLogLine :: String -> IO r -> IO r
+handleLogLine message next = putStrLn message >> next
+
+deriveExec [t| Logger |] [('LogLine, 'handleLogLine)]
+```
+
+This generates the equivalent of:
+
+```haskell
+instance Exec Logger where
+  execAlgebra layer = case layer of
+    LogLine arg1 arg2 -> handleLogLine arg1 arg2
+```
+
+A handler receives the constructor's fields in declaration order.  At the
+point the handler is called the layer is `f (IO r)`, so a final field of type
+`a` is an `IO r` continuation and a final field of type `r -> a` is an
+`r -> IO r` continuation; the handler performs the effect and returns `IO r`,
+usually by running the continuation:
+
+```haskell
+handleFindRecord :: Int -> (Either String Int -> IO r) -> IO r
+handleFindRecord key next = do
+  result <- lookupRecord key
+  next result
+
+handleSaveRecord :: Int -> Int -> IO r -> IO r
+handleSaveRecord key value next = do
+  storeRecord key value
+  next
+
+deriveExec
+  [t| Repository |]
+  [ ('FindRecord, 'handleFindRecord)
+  , ('SaveRecord, 'handleSaveRecord)
+  ]
+```
+
+GADT and existential constructors work the same way; the pattern match in the
+generated `execAlgebra` brings existential constraints into scope, so a
+handler can have a signature such as `Show x => x -> (String -> IO r) -> IO r`.
+Every constructor must have exactly one entry in the mapping and every key must
+name a constructor of the declaration; a missing, extra or duplicate entry is a
+compile-time error naming the constructor.
+
+The generated instance has no context.  For a multi-parameter effect, applying
+the type in the quote to a concrete parameter gives handlers the concrete
+field types:
+
+```haskell
+type KVHandle = IORef (Map String String)
+
+deriveExec
+  [t| KV KVHandle |]
+  [ ('LookupKV, 'handleLookupKV)
+  , ('StoreKV, 'handleStoreKV)
+  ]
+```
+
+If handlers need a class constraint on an effect parameter, write the `Exec`
+instance by hand; `deriveExec` is a convenience for the common case, not a
+replacement for an instance that needs custom context or dispatch.
 
 ### How it works
 
-Template Haskell runs `deriveSmartConstructors` at compile time.  The splice
-calls `reify` on the quoted name (`''Logger`), which gives the `DataD` or
-`NewtypeD` declaration, its single type variable `a` and its constructors.
-The generator then, for each constructor:
+Template Haskell runs the generators at compile time.  A splice calls `reify`
+on the quoted type name, which gives the `DataD` or `NewtypeD` declaration and
+its constructors.
 
-1. reads the constructor's fields, accepts an ordinary constructor (`NormalC`)
-   or a record constructor (`RecC`), and inspects the final field:
-   `VarT a` is a plain result and becomes `()`, while
-   `r -> a` is a continuation and becomes `id`;
-2. creates a fresh type variable `f`, the constraint `Effect :<: f` and the
-   result type `Free f r` (or `Free f ()` for a plain result);
-3. builds a `SigD` signature and a `FunD` definition whose body is
+For a regular declaration with more than one type variable, the last type
+variable is the result variable and the preceding ones are effect parameters;
+`data KV store a` therefore becomes the functor `KV store` with constraint
+`KV store :<: f`.  GADT declarations are inspected through `GadtC` and
+`RecGadtC`; their result type is checked to be the effect type applied to type
+variables.  Constructors wrapped in `ForallC` contribute their existential
+type variables and constraints to the generated signature.
+
+For each smart-constructor constructor the generator:
+
+1. takes every field before the last as a function argument;
+2. accepts a last field `a` (a plain result, replaced by `()`) or
+   `r -> a` (a continuation, replaced by `id`), where `a` is the effect result
+   variable;
+3. creates a fresh type variable `f` and the constraint `Effect p :<: f`;
+4. builds a `SigD` signature and a `FunD` definition whose body is
    `send (Constructor arguments continuation)`;
-4. splices those top-level declarations into the module.
+5. splices those top-level declarations into the module.
 
-Nothing is interpreted at this point: the generator only produces the same
-`send`-based functions you would write by hand.  Run GHC with `-ddump-splices`
-to see the exact declarations it adds.  A splice must be at the top level and
-the effect declaration must be a top-level `data` or `newtype`; the module
-needs `{-# LANGUAGE TemplateHaskell #-}`.
+`deriveExec [t| Effect |] handlers` additionally reifies the declaration,
+validates the handler table against its constructors, builds an `InstanceD`
+for `Exec`, and emits a `FunD 'execAlgebra` whose body is a `case` over the
+layer with one constructor pattern per branch calling the mapped handler.
+
+Nothing is interpreted at this stage: the generated smart constructors are the
+same `send`-based functions a person writes by hand, and the generated `Exec`
+instance is the same `case` dispatch a hand-written one uses.  Run GHC with
+`-ddump-splices` to see the exact declarations a splice adds.  A splice must
+be at the top level, the effect declaration must be a top-level `data` or
+`newtype`, and the module needs `{-# LANGUAGE TemplateHaskell #-}` (plus
+`GADTs`/`ExistentialQuantification` if the declaration itself uses them).
 
 ### Supported shapes and limits
 
-The generator is deliberately small and fails at compile time rather than
+The generators are deliberately small and fail at compile time rather than
 guessing:
 
-- the effect must be a `data` or `newtype` declaration with exactly one type
-  variable (the result variable `a`) and at least one constructor;
-- constructors must be ordinary or record constructors (`NormalC`/`RecC`);
-  GADT constructors, existential constructors and effects with more than one
-  type variable are rejected with a compile-time error naming the effect type
-  and constructor ([issue #1](https://github.com/jjba23/free-alacarte/issues/1));
-- the final field must be exactly the effect type variable `a` or a
-  continuation `r -> a`; a constructor with no fields or with another final
-  type is rejected;
+- the effect must be a `data` or `newtype` declaration with at least one type
+  variable (the last one is the effect result) and at least one constructor;
+- constructors must be ordinary, record or GADT constructors (`NormalC`,
+  `RecC`, `GadtC`, `RecGadtC`); infix constructors are not supported;
+- a GADT constructor's result must be the effect type applied to type
+  variables (`Effect a` or `Effect p a`); indexed result types such as
+  `Effect Int` are rejected because such a layer is not a functor over the
+  result type;
+- a smart-constructor constructor's final field must be exactly the effect
+  result variable or a continuation `r -> a`; a constructor with no fields or
+  with another final type is rejected;
+- existential type variables and their constraints are supported, with the
+  variables quantified in the generated signature;
 - record field names and field strictness (`!`) are ignored by the generated
-  function: fields are passed positionally before the final continuation
-  field, so field order in the declaration matters;
+  smart constructor: fields are passed positionally before the final
+  continuation field, so field order in the declaration matters;
 - the generated name only lower-cases the first character; use
   `deriveSmartConstructorsWith` for acronyms, prefixes or collisions;
-- the generator produces smart constructors only; generating `Exec` instances
-  is a separate future feature ([issue #2](https://github.com/jjba23/free-alacarte/issues/2)).
+- `deriveExec` requires one `(constructor, handler)` entry per constructor, no
+  duplicate or unknown entries, and rejects a constructor with no fields;
+  handlers in a generated instance are checked by GHC against the concrete
+  effect type in the type quote;
+- a phantom effect parameter or existential variable that does not appear in
+  the generated function's arguments or result may require
+  `AllowAmbiguousTypes` or an explicit `TypeApplications` annotation.
 
 ### Trade-offs
 
-- **Run time: none.**  A generated function is a single `send` call, the same
-  code a person writes.  There is no reflection or dispatch added at run time,
-  and its cost is the same as the hand-written smart constructor.
+- **Run time: none.**  A generated smart constructor is a single `send` call
+  and a generated `execAlgebra` is a direct `case` dispatch, identical in
+  behaviour and run-time cost to hand-written code.  There is no reflection or
+  dispatch added at run time.
 - **Compile time and a dependency.**  `Free.AlaCarte.TH` uses
-  `template-haskell`, a GHC boot library, and the splice reifies each effect
+  `template-haskell`, a GHC boot library, and each splice reifies the effect
   and builds a syntax tree while compiling.  That cost is paid when the module
   with the splice is compiled; importing only `Free.AlaCarte` runs no splice.
-  The helper module is part of the package, so the package declares
-  `template-haskell` as a dependency (with bounds matching the supported GHC
-  releases); the core module stays `base`-only.
+  The package declares `template-haskell` under the `th` flag; turning the flag
+  off removes both the helper module and that dependency while keeping the core
+  `base`-only.
 - **Less explicit code.**  Generated declarations are not in the source file,
   and their errors are reported at the splice site rather than at a written
   function.  `-ddump-splices` shows the generated declarations when debugging.
   Generated functions also carry no Haddock comment of their own; document the
-  naming convention next to the effect declaration.
+  naming convention next to the effect declaration.  `deriveExec` keeps the
+  handler table in one place, and a missing or renamed constructor is caught at
+  compile time.
 - **Convenience over custom sugar.**  If a smart constructor needs validation,
   a different name or a different continuation (for example a partial program
   rather than a single layer), write that constructor by hand with `send` or
-  `injectFree`.  The generator stops where a handwritten constructor starts to
-  carry meaning.
+  `injectFree`.  If an `Exec` instance needs a constraint on an effect
+  parameter or non-standard dispatch, write the instance by hand.  The
+  generators stop where handwritten code starts to carry meaning.
 
 ## Real-world example: CQRS commands and a persistence repository
 
@@ -544,7 +692,10 @@ the application knowing, and every handler can be tested on its own by
 replacing the `Repository` instance or folding it with a pure interpreter.
 The smart constructors are generated from the effect declarations by
 `deriveSmartConstructorsFor`; each generated function is a one-line `send`
-call, and you can still write one by hand when you want custom sugar.
+call, and you can still write one by hand when you want custom sugar.  The
+hand-written `Exec` instances in this example show the manual style; the
+`deriveExec` section above shows how the same instances can be generated from
+a handler table.
 
 ## Performance and trade-offs
 
