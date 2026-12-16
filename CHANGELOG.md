@@ -3,6 +3,18 @@
 Notable changes, newest first.  Releases before 1.0.1.0 were not recorded in
 this file; the git history is the record.
 
+## 1.4.0.0 (2026-12-16)
+
+### Changed
+
+- The `free-alacarte` raster illustration images (`resources/img/free-1.webp`
+  and `resources/img/free-2.webp`) are removed from the repository, the
+  package's `extra-source-files` and the README; the SVG badges stay.
+- `README.md` and `CHANGELOG.md` replace the Org-mode files so the Hackage
+  package page renders Markdown, and `maak hackage` now runs `cabal check`,
+  `cabal sdist` and the Haddock build.  `cabal sdist` produces the Hackage
+  tarball.
+
 ## 1.3.0.0 (2026-12-16)
 
 ### Added

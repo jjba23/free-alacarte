@@ -31,7 +31,6 @@ extra-doc-files:
     VISION.md
 extra-source-files:
     badges/*.svg
-    resources/img/*.webp
     resources/test/*.txt
 
 source-repository head

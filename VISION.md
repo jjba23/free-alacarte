@@ -11,7 +11,7 @@ fold, worth trusting and easy to teach.
 
 ## Where free-alacarte is today
 
-At version 1.3.0.0 the library is a core module, `src/Free/AlaCarte.hs` (about
+At version 1.4.0.0 the library is a core module, `src/Free/AlaCarte.hs` (about
 six hundred lines including its Haddock documentation), and a Template Haskell
 helper, `src/Free/AlaCarte/TH.hs`.  The core depends only on `base`; the helper
 on `template-haskell`, a GHC boot library.  It is MIT licensed, built with
