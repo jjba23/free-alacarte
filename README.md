@@ -218,14 +218,14 @@ runCounter program = foldFree pure' step program 0
 
 Running `runCounter counterProgram` returns `(5, 5)`: the counter ends at 5
 and the program's result is 5.  The same `foldFree` is what `exec` uses with
-`pure' ` return` and `impure ` execAlgebra`; nothing in the fold itself needs
+`pure' = return` and `impure = execAlgebra`; nothing in the fold itself needs
 `IO`.
 
 ## Generating smart constructors with Template Haskell
 
-The smart constructors in the examples above can be generated from the effect
-declarations by the `Free.AlaCarte.TH` module (a `template-haskell` helper; the
-core `Free.AlaCarte` module still depends only on `base`):
+A smart constructor for an effect functor is mechanical: its signature carries
+the `:<:` constraint and its body is one `send` call.  `Free.AlaCarte.TH`
+writes those functions from the effect declaration for you:
 
 ```haskell
 {-# LANGUAGE TemplateHaskell #-}
@@ -253,20 +253,120 @@ data Ping a = Ping String a
 deriveSmartConstructorsWith ("my" ++) ''Ping
 ```
 
-`deriveSmartConstructors ''Logger` generates
+The helper is optional: the core `Free.AlaCarte` module still depends only on
+`base`, while `Free.AlaCarte.TH` uses `template-haskell`, a GHC boot library.
+
+### What it generates
+
+For the declaration above the splice adds declarations equivalent to these:
 
 ```haskell
 logLine :: (Logger :<: f) => String -> Free f ()
 logLine message = send (LogLine message ())
+
+findRecord :: (Repository :<: f) => Int -> Free f (Either String Int)
+findRecord key = send (FindRecord key id)
+
+saveRecord :: (Repository :<: f) => Int -> Int -> Free f ()
+saveRecord key value = send (SaveRecord key value ())
+
+myPing :: (Ping :<: f) => String -> Free f ()
+myPing message = send (Ping message ())
 ```
 
-with the same signature and body a hand-written smart constructor would have.
-`deriveSmartConstructorsFor` takes several effect types in one splice, and
-`deriveSmartConstructorsWith` applies a naming function (here generating
-`myPing`) for effects whose constructors would otherwise collide.  Supported
-constructors are ordinary `data` or `newtype` constructors whose final field is
-the effect's type variable `a` or a continuation `r -> a`; other shapes are
-reported as a compile-time error naming the effect type.
+The generated signatures are polymorphic over the effect stack (`f`), exactly
+as if the functions had been written by hand with `send`: they work in
+`Free Effect`, in `Effect :+: Other` and at any depth of a `:+:` nest.  The
+type variable `f` is quantified as a specified variable, so with
+`TypeApplications` you can pin the stack at a call site (`logLine @App "hi"`).
+
+The rules that turn a declaration into functions are:
+
+- `deriveSmartConstructors ''Effect` generates one function per constructor.
+  The function is named after the constructor with its first letter
+  lower-cased (`LogLine` becomes `logLine`).
+- `deriveSmartConstructorsFor [''Repository, ''Command]` is the same splice for
+  several effect types; it concatenates the declarations for each type.
+- `deriveSmartConstructorsWith rename ''Effect` passes the constructor name as
+  a `String` to `rename` (for example `("logger" ++)` gives `loggerLogLine`).
+  Use it when two effects in one module have constructors with the same name
+  and the generated functions would collide.
+
+The last field of a constructor decides the shape of the generated function:
+
+| constructor field | generated function |
+| --- | --- |
+| `LogLine String a` (final field is the effect variable `a`) | `logLine :: (Logger :<: f) => String -> Free f ()`, body `send (LogLine message ())` |
+| `FindRecord Int (Either String Int -> a)` (final field is `r -> a`) | `findRecord :: (Repository :<: f) => Int -> Free f (Either String Int)`, body `send (FindRecord key id)` |
+| a record constructor whose final field is `a` or `r -> a` | fields before the final one become arguments, in declaration order; the final field becomes `()` or `id` |
+
+### How it works
+
+Template Haskell runs `deriveSmartConstructors` at compile time.  The splice
+calls `reify` on the quoted name (`''Logger`), which gives the `DataD` or
+`NewtypeD` declaration, its single type variable `a` and its constructors.
+The generator then, for each constructor:
+
+1. reads the constructor's fields, accepts an ordinary constructor (`NormalC`)
+   or a record constructor (`RecC`), and inspects the final field:
+   `VarT a` is a plain result and becomes `()`, while
+   `r -> a` is a continuation and becomes `id`;
+2. creates a fresh type variable `f`, the constraint `Effect :<: f` and the
+   result type `Free f r` (or `Free f ()` for a plain result);
+3. builds a `SigD` signature and a `FunD` definition whose body is
+   `send (Constructor arguments continuation)`;
+4. splices those top-level declarations into the module.
+
+Nothing is interpreted at this point: the generator only produces the same
+`send`-based functions you would write by hand.  Run GHC with `-ddump-splices`
+to see the exact declarations it adds.  A splice must be at the top level and
+the effect declaration must be a top-level `data` or `newtype`; the module
+needs `{-# LANGUAGE TemplateHaskell #-}`.
+
+### Supported shapes and limits
+
+The generator is deliberately small and fails at compile time rather than
+guessing:
+
+- the effect must be a `data` or `newtype` declaration with exactly one type
+  variable (the result variable `a`) and at least one constructor;
+- constructors must be ordinary or record constructors (`NormalC`/`RecC`);
+  GADT constructors, existential constructors and effects with more than one
+  type variable are rejected with a compile-time error naming the effect type
+  and constructor ([issue #1](https://github.com/jjba23/free-alacarte/issues/1));
+- the final field must be exactly the effect type variable `a` or a
+  continuation `r -> a`; a constructor with no fields or with another final
+  type is rejected;
+- record field names and field strictness (`!`) are ignored by the generated
+  function: fields are passed positionally before the final continuation
+  field, so field order in the declaration matters;
+- the generated name only lower-cases the first character; use
+  `deriveSmartConstructorsWith` for acronyms, prefixes or collisions;
+- the generator produces smart constructors only; generating `Exec` instances
+  is a separate future feature ([issue #2](https://github.com/jjba23/free-alacarte/issues/2)).
+
+### Trade-offs
+
+- **Run time: none.**  A generated function is a single `send` call, the same
+  code a person writes.  There is no reflection or dispatch added at run time,
+  and its cost is the same as the hand-written smart constructor.
+- **Compile time and a dependency.**  `Free.AlaCarte.TH` uses
+  `template-haskell`, a GHC boot library, and the splice reifies each effect
+  and builds a syntax tree while compiling.  That cost is paid when the module
+  with the splice is compiled; importing only `Free.AlaCarte` runs no splice.
+  The helper module is part of the package, so the package declares
+  `template-haskell` as a dependency (with bounds matching the supported GHC
+  releases); the core module stays `base`-only.
+- **Less explicit code.**  Generated declarations are not in the source file,
+  and their errors are reported at the splice site rather than at a written
+  function.  `-ddump-splices` shows the generated declarations when debugging.
+  Generated functions also carry no Haddock comment of their own; document the
+  naming convention next to the effect declaration.
+- **Convenience over custom sugar.**  If a smart constructor needs validation,
+  a different name or a different continuation (for example a partial program
+  rather than a single layer), write that constructor by hand with `send` or
+  `injectFree`.  The generator stops where a handwritten constructor starts to
+  carry meaning.
 
 ## Real-world example: CQRS commands and a persistence repository
 

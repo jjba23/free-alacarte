@@ -11,7 +11,7 @@ fold, worth trusting and easy to teach.
 
 ## Where free-alacarte is today
 
-At version 1.4.0.0 the library is a core module, `src/Free/AlaCarte.hs` (about
+At version 1.4.1.0 the library is a core module, `src/Free/AlaCarte.hs` (about
 six hundred lines including its Haddock documentation), and a Template Haskell
 helper, `src/Free/AlaCarte/TH.hs`.  The core depends only on `base`; the helper
 on `template-haskell`, a GHC boot library.  It is MIT licensed, built with
@@ -40,7 +40,9 @@ What exists and is tested:
   `deriveSmartConstructors`, `deriveSmartConstructorsFor` and
   `deriveSmartConstructorsWith`, which generate the `send`-based smart
   constructors and their polymorphic signatures from ordinary effect
-  declarations whose final field is `a` or `r -> a`.
+  declarations whose final field is `a` or `r -> a`.  The README and the
+  Haddock explain what the generator emits, how `reify` drives it, which
+  declaration shapes are accepted, and its trade-offs and limits.
 - **One fold, `foldFree`, and a runner, `interpret`.** Every interpretation of
   a free program is a value for `Pure` and a way to turn one layer of the
   functor around a result into a result. `interpret` turns a natural
@@ -60,7 +62,7 @@ What exists and is tested:
   the generator itself is checked on record and renamed constructors.
 - **A benchmark and Hackage packaging.** `benchmark/Bench.hs` (`maak bench`)
   compares direct code, `foldFree` and `exec`, and `PERFORMANCE.md` records the
-  numbers and trade-offs.  `maak hackage` runs `cabal check`, `stack sdist` and
+  numbers and trade-offs.  `maak hackage` runs `cabal check`, `cabal sdist` and
   Haddock; `cabal check` reports no warnings.
 
 What it does not do is stated as plainly. `exec` is the only runner that
@@ -92,26 +94,31 @@ the helper module.
 
 - **A benchmark baseline.** `maak bench` reports numbers on the current machine;
   storing a baseline beside it would make a regression such as the `(*>)`
-  quadratic one fail a gate automatically.
+  quadratic one fail a gate automatically.  Tracked in
+  [#4](https://github.com/jjba23/free-alacarte/issues/4).
 
 ## New features that would be worth having
 
 - **A `Teletype` example alongside the filesystem one.** The README's prose
   opens with `GetChar`/`PutChar` and `ReadFile`/`WriteFile`; the test suite
   carries only the second pair, so the teletype has a definition in the
-  documentation and no run in the tests.
+  documentation and no run in the tests.  Tracked in
+  [#3](https://github.com/jjba23/free-alacarte/issues/3).
 - **`deriveExec`.** The smart constructors are generated; expanding a handler
   table into an `Exec` instance could follow, once the naming and
-  handler-signature conventions are clear.
+  handler-signature conventions are clear.  Tracked in
+  [#2](https://github.com/jjba23/free-alacarte/issues/2).
 - **More shapes in the Template Haskell generator.** GADT and existential
   constructors, and effects with more than one type variable, currently get a
   compile-time error; supporting a clearly stated subset of them would be the
-  next step if real effects need it.
+  next step if real effects need it.  Tracked in
+  [#1](https://github.com/jjba23/free-alacarte/issues/1).
 - **One more base-functor combinator** would only be worth it if the coproduct
   cannot express the program on its own; anything that can be written as a
   plain functor does not need a feature here.
 - **Doctest-style examples** of the small combinators, so a reader of the
   Haddock sees the type of `inj` and `prj` beside a call that shows them.
+  Tracked in [#5](https://github.com/jjba23/free-alacarte/issues/5).
 
 ## Compared to related projects
 

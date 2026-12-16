@@ -119,5 +119,35 @@ interpreter for that stack.
   compile time and the extra `template-haskell` boot library in the helper
   module, not run time.
 
+## Template Haskell trade-offs
+
+`Free.AlaCarte.TH` does not add an interpreter or a dispatch step: a generated
+smart constructor is a single `send` call, alpha-equivalent to the function a
+person writes by hand.  The numbers in the table above therefore apply equally
+to generated and hand-written smart constructors; choosing the generator does
+not change the speed or allocation of a program.
+
+The costs are paid while compiling instead:
+
+- **Compile time.**  Each splice calls `reify` on the effect declaration, walks
+  its constructors and builds `SigD`/`FunD` declarations.  The work is small
+  per effect type but it happens on every build of the module containing the
+  splice; `-ddump-splices` makes the generated code visible when a mistake
+  needs debugging.
+- **A build dependency.**  `Free.AlaCarte.TH` imports `template-haskell`, a GHC
+  boot library, so the package declares it as a dependency (bounded to the
+  supported GHC releases).  The core `Free.AlaCarte` module still depends only
+  on `base`; modules that never import the helper run no splices, though Cabal
+  still builds the exposed helper module as part of the package.
+- **Less explicit source.**  Generated functions do not appear in the source
+  file and carry no Haddock comment of their own.  Their errors point at the
+  splice site, and the supported constructor shapes are deliberately limited
+  (see the README and the Haddock for the exact shapes and limits).
+
+If a smart constructor needs validation, a different continuation or custom
+sugar, write it by hand with `send` or `injectFree`; the generated version is
+the plain, fastest case.  The README has the full explanation of what the
+generator produces, how it works and its limits.
+
 *Numbers are from one machine and one compiler; run `maak bench` on yours
 before making a performance decision.*

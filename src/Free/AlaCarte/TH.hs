@@ -13,7 +13,11 @@
 -- License     : MIT
 --
 -- Template Haskell helpers that remove the smart-constructor boilerplate from
--- an effect declaration.
+-- an effect declaration.  The helper is optional: the core "Free.AlaCarte"
+-- module depends only on @base@, while this module uses @template-haskell@, a
+-- GHC boot library.
+--
+-- == What it does
 --
 -- Given an effect functor
 --
@@ -40,8 +44,77 @@
 -- findRecord store key = send (FindRecord store key id)
 -- @
 --
--- The generated signatures are polymorphic over the effect stack, exactly as
--- if the functions had been written by hand with 'send'.
+-- The generated signature is polymorphic over the effect stack, exactly as if
+-- the function had been written by hand with 'send': it works in @Free
+-- Logger@, in @Logger :+: Other@ and at any depth of a @:+:@ nest.  The type
+-- variable @f@ is quantified as a specified variable, so a call site with
+-- @TypeApplications@ enabled can pin the effect stack explicitly.
+--
+-- == How it works
+--
+-- A splice runs during compilation.  The generator calls @reify@ on the
+-- quoted name (@''Logger@), which gives the @DataD@ or @NewtypeD@
+-- declaration, its single type variable @a@ and its constructors.  For each
+-- ordinary (@NormalC@) or record (@RecC@) constructor it:
+--
+-- 1. takes every field before the last as a function argument;
+-- 2. accepts a last field @a@ (a plain result, replaced by @()@) or
+--    @r -> a@ (a continuation, replaced by @id@);
+-- 3. creates a fresh type variable @f@ and the constraint @Effect :<: f@;
+-- 4. builds a @SigD@ signature and a @FunD@ definition whose body is
+--    @send (Constructor args continuation)@;
+-- 5. splices those top-level declarations into the module.
+--
+-- Nothing is interpreted at this stage: the generated functions are the same
+-- @send@-based functions a person writes by hand.  Run GHC with
+-- @-ddump-splices@ to see the exact declarations a splice adds.
+--
+-- The default naming rule lower-cases the first letter of the constructor name
+-- (@LogLine@ becomes @logLine@).  'deriveSmartConstructorsFor' takes several
+-- effect types in one splice, and 'deriveSmartConstructorsWith' passes the
+-- constructor name to a naming function when a prefix, suffix or acronym rule
+-- is needed.
+--
+-- == Supported declarations
+--
+-- * The effect must be a top-level @data@ or @newtype@ declaration with
+--   exactly one type variable (the effect result) and at least one
+--   constructor.
+-- * Constructors must be ordinary or record constructors; GADT constructors,
+--   existential constructors and effects with more than one type variable are
+--   rejected.
+-- * The final field must be exactly the effect type variable @a@ or a
+--   continuation @r -> a@; a constructor with no fields or with another final
+--   type is rejected.
+--
+-- A declaration outside these shapes fails the splice with a compile-time
+-- error naming the effect type (and the constructor where the shape is
+-- wrong).  Record field names and field strictness (@!@) are ignored by the
+-- generated function: fields are passed positionally in declaration order,
+-- with the final field replaced by @()@ or @id@.
+--
+-- == Trade-offs and limits
+--
+-- * __No run-time cost.__  A generated function is a single 'send' call,
+--   identical in behaviour and run-time cost to a hand-written smart
+--   constructor; there is no reflection or dispatch at run time.
+-- * __Compile-time cost and a dependency.__  The helper reifies each effect
+--   and builds a syntax tree while compiling, and it imports
+--   @template-haskell@ (a GHC boot library, with bounds matching the
+--   supported GHC releases).  Modules that import only "Free.AlaCarte" run no
+--   splice; the core module still depends only on @base@.
+-- * __Generated code is not in the source.__  Errors are reported at the
+--   splice site rather than at a written function, and generated bindings
+--   carry no Haddock comment of their own; document the naming convention at
+--   the effect declaration and use @-ddump-splices@ when debugging.
+-- * __Convenience, not custom sugar.__  A constructor that needs validation,
+--   a different continuation or a name beyond 'deriveSmartConstructorsWith'
+--   is written by hand with 'send' or @injectFree@.
+-- * __Not supported yet.__  GADTs, existential constructors and effects with
+--   more than one type variable are rejected
+--   (<https://github.com/jjba23/free-alacarte/issues/1>); generating @Exec@
+--   instances is tracked in
+--   <https://github.com/jjba23/free-alacarte/issues/2>.
 module Free.AlaCarte.TH
   ( deriveSmartConstructors
   , deriveSmartConstructorsFor
@@ -55,34 +128,69 @@ import Language.Haskell.TH
 -- | Generate a smart constructor for every constructor of an effect type.
 --
 -- The generated function is named after its constructor with the first
--- letter lower-cased (@LogLine@ becomes @logLine@).  Use
--- 'deriveSmartConstructorsWith' for a different naming rule, or
--- 'deriveSmartConstructorsFor' for several effect types in one splice.
+-- letter lower-cased (@LogLine@ becomes @logLine@).  Its signature carries
+-- the @Effect :<: f@ constraint and its body is a single 'send' call with the
+-- constructor's final field replaced by @()@ (for a plain result @a@) or
+-- @id@ (for a continuation @r -> a@):
 --
--- Supported constructors are ordinary (non-GADT) constructors whose last
--- field is either the effect's type variable @a@ or a single-argument
--- continuation @r -> a@.  A constructor of another shape is reported as a
--- compile-time error naming the effect type.
+-- @
+-- data Logger a = LogLine String a
+--   deriving (Functor)
+--
+-- deriveSmartConstructors ''Logger
+--
+-- -- generates:
+-- logLine :: (Logger :<: f) => String -> Free f ()
+-- logLine message = send (LogLine message ())
+-- @
+--
+-- The effect must be a top-level @data@ or @newtype@ with exactly one type
+-- variable and ordinary or record constructors; see the module documentation
+-- for the supported shapes.  An unsupported declaration fails at compile time
+-- with an error naming the effect type.  Use 'deriveSmartConstructorsWith'
+-- for a different naming rule, or 'deriveSmartConstructorsFor' for several
+-- effect types in one splice.
 deriveSmartConstructors :: Name -> Q [Dec]
 deriveSmartConstructors = deriveSmartConstructorsWith lowerFirst
 
 -- | Generate smart constructors for several effect types in one splice.
 --
+-- Each name is passed to 'deriveSmartConstructors' and the declarations are
+-- concatenated into one splice:
+--
 -- @
--- deriveSmartConstructorsFor [''Logger, ''Repository, ''Command]
+-- data Logger a = LogLine String a
+--   deriving (Functor)
+--
+-- data Counter a
+--   = ReadCounter (Int -> a)
+--   | AddCounter Int a
+--   deriving (Functor)
+--
+-- deriveSmartConstructorsFor [''Logger, ''Counter]
 -- @
+--
+-- Every type must satisfy the same shape rules as 'deriveSmartConstructors';
+-- one unsupported type fails the whole splice with an error naming it.
 deriveSmartConstructorsFor :: [Name] -> Q [Dec]
 deriveSmartConstructorsFor names = concat <$> mapM deriveSmartConstructors names
 
 -- | Like 'deriveSmartConstructors', but rename the generated functions.
 --
 -- The argument receives the constructor name as a string (for example
--- @\"LogLine\"@) and returns the name of the function to generate.  Use it
--- to add a prefix or suffix when two effects have constructors with the same
--- name:
+-- @\"LogLine\"@) and returns the name of the function to generate.  The
+-- default first-letter lower-casing is not applied: the supplied function is
+-- responsible for returning the complete, valid variable name.
+--
+-- Use it to add a prefix or suffix when two effects have constructors with the
+-- same name, or to handle an acronym:
 --
 -- @
 -- deriveSmartConstructorsWith (\"logger\" ++) ''Logger
+-- -- LogLine becomes loggerLogLine
+--
+-- deriveSmartConstructorsWith (\\name -> \"mk\" ++ name) ''Ping
+-- -- Ping becomes mkPing
 -- @
 deriveSmartConstructorsWith :: (String -> String) -> Name -> Q [Dec]
 deriveSmartConstructorsWith rename tyName = do

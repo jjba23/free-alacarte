@@ -3,6 +3,29 @@
 Notable changes, newest first.  Releases before 1.0.1.0 were not recorded in
 this file; the git history is the record.
 
+## 1.4.1.0 (2026-12-16)
+
+### Changed
+
+- Documentation only; no API or run-time behaviour changes.  The README's
+  Template Haskell section now explains what `Free.AlaCarte.TH` generates, how
+  the splice reifies an effect declaration and builds the declarations, which
+  declaration shapes are accepted, and the trade-offs and limits of generating
+  smart constructors.  The `Free.AlaCarte.TH` and `Free.AlaCarte` Haddock carry
+  the same explanation beside the functions, and the package description
+  mentions it.  `VISION.md` now names `cabal sdist` in `maak hackage`.
+- `PERFORMANCE.md` records the Template Haskell trade-offs: generated smart
+  constructors are the same `send` calls as hand-written ones with no run-time
+  cost, while compilation pays the reification cost and the helper module
+  depends on the `template-haskell` boot library.
+- GitHub issues record the documented next steps: extended generator shapes
+  ([#1](https://github.com/jjba23/free-alacarte/issues/1)), `deriveExec`
+  ([#2](https://github.com/jjba23/free-alacarte/issues/2)), a runnable
+  teletype example ([#3](https://github.com/jjba23/free-alacarte/issues/3)), a
+  benchmark baseline ([#4](https://github.com/jjba23/free-alacarte/issues/4))
+  and doctest-style examples
+  ([#5](https://github.com/jjba23/free-alacarte/issues/5)).
+
 ## 1.4.0.0 (2026-12-16)
 
 ### Changed

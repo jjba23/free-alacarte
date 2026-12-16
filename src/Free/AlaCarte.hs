@@ -94,6 +94,15 @@
 -- readFile path = send (ReadFile path id)
 -- @
 --
+-- == Generating smart constructors
+--
+-- Each smart constructor is one 'send' call and can be written by hand.  When
+-- an effect has many constructors, the optional "Free.AlaCarte.TH" module
+-- generates the smart constructors and their polymorphic signatures from an
+-- ordinary effect declaration with Template Haskell, so the boilerplate does
+-- not have to be repeated.  The helper is a separate module so this core
+-- module keeps @base@ as its only dependency.
+--
 -- == Folding and interpreting
 --
 -- 'foldFree' is the one function that interprets a program: it replaces every
@@ -429,7 +438,8 @@ liftF = Impure . fmap Pure
 --
 -- @send@ is @'injectFree' . 'fmap' 'Pure'@: the continuation given by the
 -- layer becomes the end of the program, and the caller sequences further
--- steps with the 'Monad' instance.
+-- steps with the 'Monad' instance.  The optional "Free.AlaCarte.TH" module
+-- generates smart constructors of this shape from an effect declaration.
 send :: (g :<: f) => g a -> Free f a
 send = injectFree . fmap Pure
 

@@ -13,7 +13,8 @@ description:
     declarations.  The README has runnable examples for the classical
     teletype/filesystem stack, CQRS commands over a persistence
     repository, pure interpretation with foldFree/interpret and the
-    Template Haskell generator.
+    Template Haskell generator, and explains what the generator produces,
+    how it works and its trade-offs and limits.
 homepage:           https://github.com/jjba23/free-alacarte
 bug-reports:        https://github.com/jjba23/free-alacarte/issues
 author:             Josep Bigorra
